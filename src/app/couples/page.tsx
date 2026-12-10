@@ -17,14 +17,20 @@ export const metadata: Metadata = {
     "love language compare",
   ],
   alternates: {
-    canonical: "https://truth-desire.web.app/couples",
+    canonical: `${brandConfig.domain}/couples`,
   },
   openGraph: {
     title: `Couple & Partner Compatibility Test | ${brandConfig.name}`,
-    description:
-      "Compare shared desires, kink exploration, BDSM dynamics, love languages, and relationship compatibility privately with a partner on SoulFlame.",
-    url: "https://truth-desire.web.app/couples",
+    description: `Compare shared desires, kink exploration, BDSM dynamics, love languages, and relationship compatibility privately with a partner on ${brandConfig.name}.`,
+    url: `${brandConfig.domain}/couples`,
     siteName: brandConfig.name,
+    type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: `${brandConfig.name} — Couples Compatibility` }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `Couple & Partner Compatibility Test | ${brandConfig.name}`,
+    description: `Compare shared desires, BDSM dynamics, love languages, and relationship compatibility privately with a partner on ${brandConfig.name}.`,
     images: ["/og-image.png"],
   },
 };

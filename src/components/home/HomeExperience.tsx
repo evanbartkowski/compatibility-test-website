@@ -58,10 +58,13 @@ export function HomeExperience({
       <div className="site-shell home-content">
         <section className="home-hero" aria-labelledby="home-title">
           <div className="home-hero-copy">
+            <p className="intro-pill mb-4">
+              SoulFlame · Personality, Intimacy &amp; Compatibility
+            </p>
             <h1 id="home-title" className="font-display">
               Discover what
               <br />
-              sparks your flame.
+              <span className="sf-gradient-text">sparks your flame.</span>
             </h1>
             <p>
               SoulFlame brings you candid, viral tests for love compatibility, kinks,

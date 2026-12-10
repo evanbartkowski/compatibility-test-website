@@ -24,6 +24,7 @@ import {
   Users,
 } from "lucide-react";
 import { brandConfig } from "@/config/brand";
+import { trackFunnelEvent } from "@/lib/analytics/funnel";
 import { AssessmentArtwork } from "./AssessmentArtwork";
 import { scoreAssessmentSubmission } from "@/lib/assessment/scoring";
 import {
@@ -59,6 +60,8 @@ interface AssessmentRunnerProps {
 }
 
 const QUESTIONS_PER_PAGE = 10;
+const SESSION_CONSENT_KEY = "between_us_session_consent_v1";
+const SESSION_CONSENT_TTL_MS = 6 * 60 * 60 * 1000;
 
 export function AssessmentRunner({
   assessment,
@@ -108,6 +111,44 @@ export function AssessmentRunner({
   const [pauseNotice, setPauseNotice] = useState(false);
   const [draftStorageAvailable, setDraftStorageAvailable] = useState(true);
   const [draftWasUpgraded, setDraftWasUpgraded] = useState(false);
+  const [consentRemembered, setConsentRemembered] = useState(false);
+
+  // Cookieless view metric (zero-PII aggregate counter; silent no-op offline)
+  useEffect(() => {
+    if (onPreviewSubmit) return;
+    trackFunnelEvent({ event: "assessment_viewed", slug: assessment.slug });
+  }, [assessment.slug, onPreviewSubmit]);
+
+  // Restore remembered session consent if user already confirmed within this 6h session
+  useEffect(() => {
+    if (onPreviewSubmit || perspective === "partner") return;
+    try {
+      const raw = window.localStorage.getItem(SESSION_CONSENT_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        confirmedAdult18Plus?: boolean;
+        acceptedPrivacyTerms?: boolean;
+        savedAt?: number;
+      };
+      if (
+        parsed?.confirmedAdult18Plus &&
+        parsed?.acceptedPrivacyTerms &&
+        typeof parsed.savedAt === "number" &&
+        Date.now() - parsed.savedAt < SESSION_CONSENT_TTL_MS
+      ) {
+        setConsent((prev) => ({
+          ...prev,
+          confirmedAdult18Plus: true,
+          acceptedPrivacyTerms: true,
+        }));
+        setConsentRemembered(true);
+      } else {
+        window.localStorage.removeItem(SESSION_CONSENT_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [onPreviewSubmit, perspective]);
 
   // Restore saved draft if present
   useEffect(() => {
@@ -266,9 +307,37 @@ export function AssessmentRunner({
   const goNext = () => {
     setPauseNotice(false);
     skipUnanswered(pageQuestions);
-    if (pageStart + QUESTIONS_PER_PAGE < activeQuestions.length)
+    if (pageStart + QUESTIONS_PER_PAGE < activeQuestions.length) {
+      if (!onPreviewSubmit) {
+        trackFunnelEvent({
+          event: "page_advanced",
+          slug: assessment.slug,
+          pageIndex: pageIndex + 1,
+        });
+      }
       setCurrentIndex(pageStart + QUESTIONS_PER_PAGE);
-    else handleSubmit();
+    } else handleSubmit();
+  };
+  const jumpToFirstUnanswered = () => {
+    const first = pageQuestions.find(
+      (q) => !hasMeaningfulAnswer(answers[q.id]) && !answers[q.id]?.skipped,
+    );
+    if (!first) return;
+    const heading = document.getElementById(`assessment-question-${first.id}`);
+    const card = heading?.closest(".assessment-question-card");
+    if (card) {
+      const headerHeight =
+        document.querySelector(".site-header")?.getBoundingClientRect().height ??
+        82;
+      window.scrollTo({
+        top: Math.max(
+          0,
+          card.getBoundingClientRect().top + window.scrollY - headerHeight - 56,
+        ),
+        behavior: reducedMotion ? "instant" : "smooth",
+      });
+    }
+    heading?.focus({ preventScroll: true });
   };
   const goPrev = () => {
     setPauseNotice(false);
@@ -305,6 +374,24 @@ export function AssessmentRunner({
     }
     setErrorMsg(null);
     setConsent((c) => ({ ...c, consentedAt: new Date().toISOString() }));
+    if (!onPreviewSubmit && perspective === "primary") {
+      try {
+        window.localStorage.setItem(
+          SESSION_CONSENT_KEY,
+          JSON.stringify({
+            confirmedAdult18Plus: true,
+            acceptedPrivacyTerms: true,
+            savedAt: Date.now(),
+          }),
+        );
+      } catch {
+        // ignore storage errors
+      }
+      trackFunnelEvent({
+        event: "assessment_started",
+        slug: assessment.slug,
+      });
+    }
     setStep("questions");
   };
 
@@ -411,6 +498,10 @@ export function AssessmentRunner({
       }
 
       window.localStorage.removeItem(draftStorageKey);
+      trackFunnelEvent({
+        event: "assessment_completed",
+        slug: assessment.slug,
+      });
       if (perspective === "partner" && finalCompatibilityId) {
         router.push(`/compatibility/${finalCompatibilityId}`);
       } else {
@@ -558,6 +649,36 @@ export function AssessmentRunner({
               className="mt-8 space-y-4 border-t pt-6"
               style={{ borderColor: "var(--border-hairline)" }}
             >
+              {consentRemembered && (
+                <div
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-xs"
+                  style={{
+                    backgroundColor: "var(--bg-subtle)",
+                    borderColor: "var(--accent-sage)",
+                  }}
+                >
+                  <span className="text-[var(--ink-primary)]">
+                    Your 18+ &amp; privacy consent is remembered for this session.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      try {
+                        window.localStorage.removeItem(SESSION_CONSENT_KEY);
+                      } catch {}
+                      setConsentRemembered(false);
+                      setConsent((c) => ({
+                        ...c,
+                        confirmedAdult18Plus: false,
+                        acceptedPrivacyTerms: false,
+                      }));
+                    }}
+                    className="font-medium text-[var(--accent-plum)] underline underline-offset-2"
+                  >
+                    Reset consent
+                  </button>
+                </div>
+              )}
               <label className="flex cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
@@ -856,8 +977,51 @@ export function AssessmentRunner({
   // STEP 2: FIVE-QUESTION PAGES
   // -------------------------------------------------------------------------
   if (!currentQuestion) return null;
+  const milestoneLabel =
+    progressPercent >= 100
+      ? "All questions answered"
+      : progressPercent >= 80
+        ? "Almost finished"
+        : progressPercent >= 50
+          ? "Over halfway there"
+          : pageIndex === pageCount - 1 && pageCount > 1
+            ? "Final page"
+            : null;
+
   return (
     <div className="site-shell assessment-workspace py-8 sm:py-12">
+      <div
+        className="sticky top-[68px] z-20 -mx-2 mb-4 rounded-xl border px-3.5 py-2 backdrop-blur-md no-print"
+        style={{
+          backgroundColor:
+            "color-mix(in srgb, var(--bg-elevated) 92%, transparent)",
+          borderColor: "var(--border-hairline)",
+        }}
+      >
+        <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[var(--ink-secondary)]">
+          <span className="font-mono-tabular text-[var(--ink-primary)]">
+            {progressPercent}% · Page {pageIndex + 1}/{pageCount}
+          </span>
+          {milestoneLabel ? (
+            <span className="text-[var(--accent-plum)]">{milestoneLabel}</span>
+          ) : (
+            <span>~{remainingMinutes} min left</span>
+          )}
+        </div>
+        <div
+          className="mt-1.5 h-1 w-full overflow-hidden rounded-full"
+          style={{ backgroundColor: "var(--bg-inset)" }}
+          aria-hidden="true"
+        >
+          <div
+            className="h-full rounded-full transition-all duration-300"
+            style={{
+              width: `${progressPercent}%`,
+              backgroundColor: "var(--accent-plum)",
+            }}
+          />
+        </div>
+      </div>
       <div className="assessment-main w-full">
         <nav aria-label="Jump to a category" className="sr-only">
           {assessment.sections.map((section) => {
@@ -990,11 +1154,22 @@ export function AssessmentRunner({
         </section>
 
         <footer className="assessment-page-footer">
-          <p className="assessment-page-note" role="status">
-            {pageRemainingCount
-              ? `${pageRemainingCount} unanswered. Continuing skips them.`
-              : "All set on this page. Continue when you're ready."}
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <p className="assessment-page-note" role="status">
+              {pageRemainingCount
+                ? `${pageQuestions.length - pageRemainingCount}/${pageQuestions.length} answered on this page · ${pageRemainingCount} unanswered. Continuing skips them.`
+                : "All set on this page. Continue when you're ready."}
+            </p>
+            {pageRemainingCount > 0 && (
+              <button
+                type="button"
+                onClick={jumpToFirstUnanswered}
+                className="text-xs font-medium text-[var(--accent-plum)] underline underline-offset-4 hover:opacity-80"
+              >
+                Jump to unanswered
+              </button>
+            )}
+          </div>
           <div className="assessment-controls">
             <button
               type="button"

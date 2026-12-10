@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Flame } from "lucide-react";
 import { brandConfig } from "@/config/brand";
+import { BrandMark } from "./site-header";
 export function SiteFooter() {
   return (
     <footer className="site-footer">
@@ -8,8 +8,8 @@ export function SiteFooter() {
         <div className="footer-top">
           <div className="footer-brand">
             <Link href="/" className="brand-link" aria-label={`${brandConfig.name} home`}>
-              <Flame size={23} className="text-[#FF5722]" />
-              {brandConfig.name}
+              <BrandMark size={28} />
+              <span className="sf-brand-wordmark">{brandConfig.name}</span>
             </Link>
             <p>
               A little more self-awareness.

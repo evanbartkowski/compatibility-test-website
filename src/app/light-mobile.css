@@ -274,3 +274,276 @@ button, a, select, summary { touch-action: manipulation; }
   .mobile-navigation { max-height: calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   .site-footer { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 }
+
+/* Theme-aware score tier & scorecard contrast tokens (dark default + WCAG AA light mode) */
+.score-tier-badge-peak { background: rgba(244, 63, 94, 0.18); color: #fda4af; border-color: rgba(244, 63, 94, 0.4); }
+.score-tier-text-peak { color: #fb7185; }
+.score-tier-card-peak { background: rgba(244, 63, 94, 0.06); border-color: rgba(244, 63, 94, 0.38); }
+
+.score-tier-badge-high { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.4); }
+.score-tier-text-high { color: #c084fc; }
+.score-tier-card-high { background: rgba(168, 85, 247, 0.06); border-color: rgba(168, 85, 247, 0.38); }
+
+.score-tier-badge-moderate { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+.score-tier-text-moderate { color: #fbbf24; }
+.score-tier-card-moderate { background: rgba(245, 158, 11, 0.05); border-color: rgba(245, 158, 11, 0.35); }
+
+.score-tier-badge-mild { background: rgba(20, 184, 166, 0.18); color: #5eead4; border-color: rgba(20, 184, 166, 0.4); }
+.score-tier-text-mild { color: #2dd4bf; }
+.score-tier-card-mild { background: rgba(20, 184, 166, 0.05); border-color: rgba(20, 184, 166, 0.35); }
+
+.score-tier-badge-boundary { background: rgba(100, 116, 139, 0.2); color: #cbd5e1; border-color: rgba(100, 116, 139, 0.35); }
+.score-tier-text-boundary { color: #94a3b8; }
+.score-tier-card-boundary { background: rgba(30, 41, 59, 0.22); border-color: rgba(100, 116, 139, 0.4); }
+
+[data-theme="light"] .score-tier-badge-peak { background: #fff1f2; color: #9f1239; border-color: #fecdd3; }
+[data-theme="light"] .score-tier-text-peak { color: #be123c; }
+[data-theme="light"] .score-tier-card-peak { background: #fff5f7; border-color: #fda4af; }
+
+[data-theme="light"] .score-tier-badge-high { background: #f5f3ff; color: #5b21b6; border-color: #ddd6fe; }
+[data-theme="light"] .score-tier-text-high { color: #6d28d9; }
+[data-theme="light"] .score-tier-card-high { background: #faf5ff; border-color: #c4b5fd; }
+
+[data-theme="light"] .score-tier-badge-moderate { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+[data-theme="light"] .score-tier-text-moderate { color: #b45309; }
+[data-theme="light"] .score-tier-card-moderate { background: #fffdf4; border-color: #fcd34d; }
+
+[data-theme="light"] .score-tier-badge-mild { background: #f0fdfa; color: #115e59; border-color: #99f6e4; }
+[data-theme="light"] .score-tier-text-mild { color: #0f766e; }
+[data-theme="light"] .score-tier-card-mild { background: #f3fdfb; border-color: #5eead4; }
+
+[data-theme="light"] .score-tier-badge-boundary { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+[data-theme="light"] .score-tier-text-boundary { color: #475569; }
+[data-theme="light"] .score-tier-card-boundary { background: #f8fafc; border-color: #cbd5e1; }
+
+/* Soul Constellation — Dark Obsidian Starfield & Light Astronomical Star-Chart */
+.constellation-stage {
+  background: radial-gradient(ellipse at 35% 30%, #1d1035 0%, #0b0717 58%, #05030b 100%);
+  border-color: rgba(168, 85, 247, 0.28);
+}
+.constellation-ambient-dot { fill: #e9d5ff; }
+.constellation-ring { stroke: rgba(196, 181, 253, 0.22); }
+.constellation-filament-lit { stroke: rgba(244, 114, 182, 0.45); }
+.constellation-filament-active { stroke: #ff5ca8; }
+.constellation-filament-dim { stroke: rgba(148, 163, 184, 0.2); }
+.constellation-star-lit { stroke: #ffffff; }
+.constellation-tone-rose { fill: #ff3b8d; }
+.constellation-tone-plum { fill: #a855f7; }
+.constellation-tone-cyan { fill: #38bdf8; }
+.constellation-tone-gold { fill: #f59e0b; }
+.constellation-tone-sage { fill: #14b8a6; }
+.constellation-star-dim { fill: #1b162a; stroke: rgba(180, 174, 206, 0.48); }
+.constellation-select-ring { stroke: #f8fafc; }
+.constellation-star-label { fill: #f5f3ff; pointer-events: none; }
+.constellation-partner-poly { fill: rgba(56, 189, 248, 0.12); stroke: #38bdf8; }
+.constellation-partner-star { fill: #38bdf8; stroke: #082f49; stroke-width: 1.2; }
+.constellation-legend {
+  background: rgba(9, 6, 18, 0.72);
+  border-color: rgba(168, 85, 247, 0.2);
+  color: #cbd5e1;
+}
+
+[data-theme="light"] .constellation-stage {
+  background: radial-gradient(ellipse at 35% 30%, #f5f0ff 0%, #faf8fe 60%, #ffffff 100%);
+  border-color: #d8cceb;
+}
+[data-theme="light"] .constellation-ambient-dot { fill: #7c3aed; }
+[data-theme="light"] .constellation-ring { stroke: rgba(99, 56, 173, 0.24); }
+[data-theme="light"] .constellation-filament-lit { stroke: rgba(141, 35, 87, 0.42); }
+[data-theme="light"] .constellation-filament-active { stroke: #9f1239; }
+[data-theme="light"] .constellation-filament-dim { stroke: rgba(100, 116, 139, 0.28); }
+[data-theme="light"] .constellation-star-lit { stroke: #ffffff; }
+[data-theme="light"] .constellation-tone-rose { fill: #be123c; }
+[data-theme="light"] .constellation-tone-plum { fill: #6d28d9; }
+[data-theme="light"] .constellation-tone-cyan { fill: #0369a1; }
+[data-theme="light"] .constellation-tone-gold { fill: #b45309; }
+[data-theme="light"] .constellation-tone-sage { fill: #0f766e; }
+[data-theme="light"] .constellation-star-dim { fill: #f1edf8; stroke: #7c6f94; }
+[data-theme="light"] .constellation-select-ring { stroke: #512b93; }
+[data-theme="light"] .constellation-star-label { fill: #191626; }
+[data-theme="light"] .constellation-partner-poly { fill: rgba(3, 105, 161, 0.12); stroke: #0369a1; }
+[data-theme="light"] .constellation-partner-star { fill: #0369a1; stroke: #ffffff; stroke-width: 1.2; }
+[data-theme="light"] .constellation-legend {
+  background: #f5f1fc;
+  border-color: #ded5ee;
+  color: #3f3850;
+}
+
+/* SoulFlame Premium Identity: Glowing Violet, Rose & Cyan Accents + Expressive Typography */
+:root,
+[data-theme="dark"] {
+  --sf-glow-violet: rgba(168, 85, 247, 0.34);
+  --sf-glow-rose: rgba(244, 63, 94, 0.32);
+  --sf-glow-cyan: rgba(34, 211, 238, 0.28);
+  --sf-grad-brand: linear-gradient(115deg, #c084fc 0%, #fb7185 52%, #67e8f9 100%);
+}
+
+[data-theme="light"] {
+  --sf-glow-violet: rgba(99, 56, 173, 0.14);
+  --sf-glow-rose: rgba(141, 35, 87, 0.14);
+  --sf-glow-cyan: rgba(0, 111, 133, 0.14);
+  --sf-grad-brand: linear-gradient(115deg, #6338ad 0%, #9f1239 55%, #0369a1 100%);
+}
+
+.sf-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 10px var(--sf-glow-rose));
+}
+
+.sf-brand-wordmark {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  background: var(--sf-grad-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.sf-gradient-text {
+  background: var(--sf-grad-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.font-display {
+  font-variation-settings: "SOFT" 45, "opsz" 48;
+  letter-spacing: -0.022em;
+}
+
+.button-primary {
+  background-image: linear-gradient(135deg, #a855f7 0%, #f43f5e 60%, #ec4899 100%);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 6px 24px rgba(168, 85, 247, 0.28), 0 2px 10px rgba(244, 63, 94, 0.22);
+}
+
+.button-primary:hover {
+  box-shadow: 0 10px 30px rgba(168, 85, 247, 0.36), 0 0 20px rgba(34, 211, 238, 0.22);
+}
+
+[data-theme="light"] .button-primary {
+  background-image: linear-gradient(135deg, #6338ad 0%, #9f1239 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(99, 56, 173, 0.22);
+}
+
+.test-card {
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.test-card:hover {
+  border-color: color-mix(in srgb, var(--card-accent, var(--accent-plum)) 55%, var(--border-strong));
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28), 0 0 26px color-mix(in srgb, var(--card-accent, var(--accent-plum)) 20%, transparent);
+}
+
+[data-theme="light"] .test-card:hover {
+  box-shadow: 0 12px 32px rgba(48, 32, 69, 0.11), 0 0 0 1px color-mix(in srgb, var(--card-accent, var(--accent-plum)) 35%, transparent);
+}
+
+[data-theme="light"] .home-experience {
+  background:
+    radial-gradient(circle at 14% 8%, rgba(168, 85, 247, 0.08), transparent 36%),
+    radial-gradient(circle at 86% 12%, rgba(244, 63, 94, 0.07), transparent 34%),
+    radial-gradient(circle at 52% 2%, rgba(34, 211, 238, 0.06), transparent 28%),
+    var(--bg-canvas);
+}
+
+/* Visually Distinctive Category Results Headers */
+.sf-result-hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.sf-result-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  pointer-events: none;
+}
+
+.sf-cat-intimacy {
+  background:
+    radial-gradient(ellipse at 92% 8%, rgba(244, 63, 94, 0.16), transparent 48%),
+    radial-gradient(ellipse at 12% 96%, rgba(168, 85, 247, 0.14), transparent 48%),
+    var(--bg-elevated);
+  border-color: color-mix(in srgb, #f43f5e 38%, var(--border-hairline));
+}
+.sf-cat-intimacy::before {
+  background: linear-gradient(90deg, #ff3b7f 0%, #a855f7 55%, #22d3ee 100%);
+}
+
+.sf-cat-romance {
+  background:
+    radial-gradient(ellipse at 90% 10%, rgba(251, 113, 133, 0.15), transparent 48%),
+    radial-gradient(ellipse at 14% 94%, rgba(231, 196, 139, 0.12), transparent 48%),
+    var(--bg-elevated);
+  border-color: color-mix(in srgb, #fb7185 36%, var(--border-hairline));
+}
+.sf-cat-romance::before {
+  background: linear-gradient(90deg, #fb7185 0%, #e7c48b 52%, #c084fc 100%);
+}
+
+.sf-cat-personality {
+  background:
+    radial-gradient(ellipse at 92% 10%, rgba(168, 85, 247, 0.16), transparent 48%),
+    radial-gradient(ellipse at 10% 94%, rgba(34, 211, 238, 0.14), transparent 48%),
+    var(--bg-elevated);
+  border-color: color-mix(in srgb, #a855f7 38%, var(--border-hairline));
+}
+.sf-cat-personality::before {
+  background: linear-gradient(90deg, #a855f7 0%, #22d3ee 55%, #f476d3 100%);
+}
+
+.sf-cat-compatibility {
+  background:
+    radial-gradient(ellipse at 92% 10%, rgba(34, 211, 238, 0.15), transparent 48%),
+    radial-gradient(ellipse at 12% 92%, rgba(244, 118, 211, 0.14), transparent 48%),
+    var(--bg-elevated);
+  border-color: color-mix(in srgb, #22d3ee 36%, var(--border-hairline));
+}
+.sf-cat-compatibility::before {
+  background: linear-gradient(90deg, #22d3ee 0%, #a855f7 50%, #f476d3 100%);
+}
+
+[data-theme="light"] .sf-cat-intimacy {
+  background:
+    radial-gradient(ellipse at 92% 8%, rgba(190, 18, 60, 0.06), transparent 48%),
+    radial-gradient(ellipse at 10% 96%, rgba(99, 56, 173, 0.06), transparent 48%),
+    #ffffff;
+  border-color: #f3c4d6;
+}
+[data-theme="light"] .sf-cat-romance {
+  background:
+    radial-gradient(ellipse at 92% 8%, rgba(190, 18, 60, 0.06), transparent 48%),
+    radial-gradient(ellipse at 10% 96%, rgba(180, 83, 9, 0.05), transparent 48%),
+    #ffffff;
+  border-color: #eed0dc;
+}
+[data-theme="light"] .sf-cat-personality {
+  background:
+    radial-gradient(ellipse at 92% 8%, rgba(99, 56, 173, 0.07), transparent 48%),
+    radial-gradient(ellipse at 10% 96%, rgba(0, 111, 133, 0.06), transparent 48%),
+    #ffffff;
+  border-color: #d6c8ef;
+}
+[data-theme="light"] .sf-cat-compatibility {
+  background:
+    radial-gradient(ellipse at 92% 8%, rgba(0, 111, 133, 0.07), transparent 48%),
+    radial-gradient(ellipse at 10% 96%, rgba(141, 35, 87, 0.05), transparent 48%),
+    #ffffff;
+  border-color: #bfe0ea;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .test-card,
+  .sf-score-bar-animate {
+    transition: none !important;
+    animation: none !important;
+  }
+}

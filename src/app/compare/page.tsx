@@ -15,14 +15,22 @@ export const metadata: Metadata = {
     "SoulFlame compare",
   ],
   alternates: {
-    canonical: "https://truth-desire.web.app/compare",
+    canonical: `${brandConfig.domain}/compare`,
   },
   openGraph: {
     title: `Compare Profiles & Relationship Compatibility | ${brandConfig.name}`,
     description:
-      "Explore population research, community averages, and your result history.",
-    url: "https://truth-desire.web.app/compare",
+      "Explore population research, community averages, offline SF1 partner compare codes, and your result history.",
+    url: `${brandConfig.domain}/compare`,
     siteName: brandConfig.name,
+    type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: `${brandConfig.name} — Compare Results` }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `Compare Profiles & Relationship Compatibility | ${brandConfig.name}`,
+    description:
+      "Explore population research, community averages, partner compare codes, and your result history.",
     images: ["/og-image.png"],
   },
 };

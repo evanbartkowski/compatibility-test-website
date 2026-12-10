@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Space_Grotesk, Figtree } from "next/font/google";
+import { Fraunces, Figtree } from "next/font/google";
 import { brandConfig } from "@/config/brand";
+import { builtInAssessments } from "@/data/assessments/catalog";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteHeader } from "@/components/site-header";
@@ -10,7 +11,16 @@ import { LivingBackdrop } from "@/components/home/LivingBackdrop";
 import "./globals.css";
 import "./light-mobile.css";
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content" };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#07050f" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f4f8" },
+  ],
+};
 
 const figtree = Figtree({
   subsets: ["latin"],
@@ -18,20 +28,22 @@ const figtree = Figtree({
   display: "swap",
 });
 
-const display = Space_Grotesk({
+const display = Fraunces({
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
+  axes: ["opsz", "SOFT"],
 });
 
+const PUBLISHED_TEST_COUNT = builtInAssessments.length;
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://truth-desire.web.app"),
+  metadataBase: new URL(brandConfig.domain),
   title: {
-    default: "SoulFlame | Viral Tests: BDSM, Kink, IQ, Love & Compatibility",
+    default: `${brandConfig.name} | Viral Tests: BDSM, Kink, IQ, Love & Compatibility`,
     template: `%s · ${brandConfig.name}`,
   },
-  description:
-    "Explore 20 free personality, intimacy, and relationship reflections. Save your results privately and choose what to share.",
+  description: `Explore ${PUBLISHED_TEST_COUNT} free personality, intimacy, and relationship reflections. Save your results privately and choose what to share.`,
   keywords: [
     "SoulFlame",
     "soulflame",
@@ -59,14 +71,14 @@ export const metadata: Metadata = {
     "personality quiz",
     "relationship assessments",
   ],
-  authors: [{ name: "SoulFlame", url: "https://truth-desire.web.app" }],
-  creator: "SoulFlame",
-  publisher: "SoulFlame",
-  applicationName: "SoulFlame",
+  authors: [{ name: brandConfig.name, url: brandConfig.domain }],
+  creator: brandConfig.name,
+  publisher: brandConfig.name,
+  applicationName: brandConfig.name,
   category: "lifestyle",
   classification: "Personality, Love & Compatibility Discovery",
   alternates: {
-    canonical: "https://truth-desire.web.app",
+    canonical: brandConfig.domain,
   },
   robots: {
     index: true,
@@ -83,131 +95,105 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://truth-desire.web.app",
-    siteName: "SoulFlame",
-    title: "SoulFlame | Viral Tests: BDSM, Kink, IQ, Love & Compatibility",
-    description:
-      "Explore 20 personality, intimacy, and relationship reflections, with private results and optional sharing.",
+    url: brandConfig.domain,
+    siteName: brandConfig.name,
+    title: `${brandConfig.name} | Viral Tests: BDSM, Kink, IQ, Love & Compatibility`,
+    description: `Explore ${PUBLISHED_TEST_COUNT} personality, intimacy, and relationship reflections, with private results and optional sharing.`,
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "SoulFlame - Viral Personality, Intimacy & Compatibility Tests",
+        alt: `${brandConfig.name} - Viral Personality, Intimacy & Compatibility Tests`,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "SoulFlame | Viral Tests: BDSM, Kink, IQ, Love & Compatibility",
-    description:
-      "Explore 20 personality, intimacy, and relationship reflections, with private results and optional sharing.",
+    title: `${brandConfig.name} | Viral Tests: BDSM, Kink, IQ, Love & Compatibility`,
+    description: `Explore ${PUBLISHED_TEST_COUNT} personality, intimacy, and relationship reflections, with private results and optional sharing.`,
     images: ["/og-image.png"],
   },
   icons: {
     icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/icon-16.png", sizes: "16x16", type: "image/png" },
+      { url: "/icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icon-96.png", sizes: "96x96", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
+    shortcut: [{ url: "/favicon.ico" }],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   manifest: "/manifest.webmanifest",
+  verification: {
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+      ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+      : {}),
+    ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+      ? { other: { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } }
+      : {}),
+  },
 };
+
+const FEATURED_SCHEMA_ITEMS = [
+  ...builtInAssessments.slice(0, 12).map((a) => ({
+    name: a.title,
+    url: `${brandConfig.domain}/assess/${a.slug}`,
+  })),
+  {
+    name: "The Delusional Standards Test",
+    url: `${brandConfig.domain}/standards`,
+  },
+];
 
 const SCHEMA_ORG_JSON_LD = {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://truth-desire.web.app/#website",
-      "url": "https://truth-desire.web.app/",
-      "name": "SoulFlame",
-      "alternateName": [
-        "SoulFlame Tests",
-        "SoulFlame Compatibility",
-        "SoulFlame Quizzes",
+      "@id": `${brandConfig.domain}/#website`,
+      url: `${brandConfig.domain}/`,
+      name: brandConfig.name,
+      alternateName: [
+        `${brandConfig.name} Tests`,
+        `${brandConfig.name} Compatibility`,
+        `${brandConfig.name} Quizzes`,
       ],
-      "description":
-        "Viral personality, love compatibility, kink, BDSM, and intimacy assessments for couples and individuals.",
-      "inLanguage": "en-US",
-      "potentialAction": {
+      description:
+        "Personality, love compatibility, kink, BDSM, and intimacy assessments for couples and individuals.",
+      inLanguage: "en-US",
+      publisher: { "@id": `${brandConfig.domain}/#organization` },
+      potentialAction: {
         "@type": "SearchAction",
-        "target": "https://truth-desire.web.app/explore?q={search_term_string}",
+        target: `${brandConfig.domain}/explore?q={search_term_string}`,
         "query-input": "required name=search_term_string",
       },
     },
     {
       "@type": "Organization",
-      "@id": "https://truth-desire.web.app/#organization",
-      "name": "SoulFlame",
-      "url": "https://truth-desire.web.app/",
-      "logo": "https://truth-desire.web.app/icon.svg",
+      "@id": `${brandConfig.domain}/#organization`,
+      name: brandConfig.name,
+      url: `${brandConfig.domain}/`,
+      logo: {
+        "@type": "ImageObject",
+        url: `${brandConfig.domain}/icon-512.png`,
+        width: 512,
+        height: 512,
+      },
     },
     {
       "@type": "ItemList",
-      "name": "Popular Viral Tests on SoulFlame",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "The BDSM Test",
-          "url": "https://truth-desire.web.app/assess/bdsm-power-dynamics-test",
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "The Freak Test (kinks)",
-          "url": "https://truth-desire.web.app/assess/sexual-interests-curiosity-map",
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "name": "The Sex Toy Test",
-          "url": "https://truth-desire.web.app/assess/toys-tools-gear-preferences",
-        },
-        {
-          "@type": "ListItem",
-          "position": 4,
-          "name": "Partner Compatibility Test",
-          "url": "https://truth-desire.web.app/assess/attachment-style-discovery",
-        },
-        {
-          "@type": "ListItem",
-          "position": 5,
-          "name": "The IQ Test",
-          "url": "https://truth-desire.web.app/assess/big-five-personality-profile",
-        },
-        {
-          "@type": "ListItem",
-          "position": 5,
-          "name": "The Friendship Test",
-          "url": "https://truth-desire.web.app/assess/emotional-availability-reflection",
-        },
-        {
-          "@type": "ListItem",
-          "position": 6,
-          "name": "The Love Language Test",
-          "url": "https://truth-desire.web.app/assess/communication-language-profile",
-        },
-        {
-          "@type": "ListItem",
-          "position": 7,
-          "name": "The Delusional Standards Test",
-          "url": "https://truth-desire.web.app/standards",
-        },
-        {
-          "@type": "ListItem",
-          "position": 8,
-          "name": "the racism/homophobia test",
-          "url": "https://truth-desire.web.app/assess/bias-self-check",
-        },
-        {
-          "@type": "ListItem",
-          "position": 9,
-          "name": "The Icks & Turn-Offs Test",
-          "url": "https://truth-desire.web.app/assess/relationship-dealbreakers-boundaries",
-        },
-      ],
+      name: `Popular Tests on ${brandConfig.name}`,
+      numberOfItems: FEATURED_SCHEMA_ITEMS.length,
+      itemListElement: FEATURED_SCHEMA_ITEMS.map((item, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        name: item.name,
+        url: item.url,
+      })),
     },
   ],
 };

@@ -9,7 +9,7 @@ describe("Focused agreement-scale library", () => {
   it("replaces overlapping surveys with eight distinct, substantial assessments", () => {
     expect(builtInAssessments).toHaveLength(8);
     for (const a of builtInAssessments) {
-      expect(a.version).toBe("6.0.0");
+      expect(["6.0.0", "7.0.0"]).toContain(a.version);
       expect(a.dimensions!.length).toBeGreaterThanOrEqual(5);
       for (const d of a.dimensions!) {
         const questions = a.questions.filter((q) => q.dimensionWeights[d.key]);

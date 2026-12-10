@@ -4,7 +4,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --turbopack",
     "deploy:prepare": "node scripts/sync-security-headers.mjs && node scripts/generate-site-icons.mjs && node scripts/generate-og-png.js && node scripts/prepare-hosting.js",
     "start": "next start",
     "lint": "next lint",

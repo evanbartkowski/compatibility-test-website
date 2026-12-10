@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Sparkles, Check, Info } from "lucide-react";
 import type { ScoredAssessmentResult } from "@/lib/assessment/types";
 import type { CommunityDimensionComparison } from "@/lib/assessment/community";
 import { DistributionHistogram } from "@/components/charts/DistributionHistogram";
+import { AnimatedScoreNumber } from "./AnimatedScoreNumber";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { cn } from "@/lib/utils";
 
@@ -25,10 +27,10 @@ export function getScoreTier(score: number): ScoreTier {
     return {
       band: "peak",
       label: "Core Drive",
-      badgeClass: "bg-rose-500/20 text-rose-300 border-rose-500/40",
-      textClass: "text-rose-400",
-      borderClass: "border-rose-500/40 hover:border-rose-500/70",
-      bgClass: "bg-rose-500/[0.06]",
+      badgeClass: "score-tier-badge-peak",
+      textClass: "score-tier-text-peak",
+      borderClass: "hover:border-[var(--accent-rose)]",
+      bgClass: "score-tier-card-peak",
       gradientClass: "from-rose-500 via-pink-500 to-rose-400",
       glowClass: "shadow-[0_0_15px_rgba(244,63,94,0.35)]",
       hex: "#f43f5e",
@@ -38,10 +40,10 @@ export function getScoreTier(score: number): ScoreTier {
     return {
       band: "high",
       label: "Strong",
-      badgeClass: "bg-purple-500/20 text-purple-300 border-purple-500/40",
-      textClass: "text-purple-400",
-      borderClass: "border-purple-500/40 hover:border-purple-500/70",
-      bgClass: "bg-purple-500/[0.06]",
+      badgeClass: "score-tier-badge-high",
+      textClass: "score-tier-text-high",
+      borderClass: "hover:border-[var(--accent-plum)]",
+      bgClass: "score-tier-card-high",
       gradientClass: "from-purple-500 via-violet-500 to-purple-400",
       glowClass: "shadow-[0_0_15px_rgba(168,85,247,0.3)]",
       hex: "#a855f7",
@@ -51,10 +53,10 @@ export function getScoreTier(score: number): ScoreTier {
     return {
       band: "moderate",
       label: "Moderate",
-      badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-      textClass: "text-amber-400",
-      borderClass: "border-amber-500/35 hover:border-amber-500/60",
-      bgClass: "bg-amber-500/[0.05]",
+      badgeClass: "score-tier-badge-moderate",
+      textClass: "score-tier-text-moderate",
+      borderClass: "hover:border-[var(--accent-gold)]",
+      bgClass: "score-tier-card-moderate",
       gradientClass: "from-amber-500 via-orange-400 to-amber-400",
       glowClass: "shadow-[0_0_12px_rgba(245,158,11,0.2)]",
       hex: "#f59e0b",
@@ -64,10 +66,10 @@ export function getScoreTier(score: number): ScoreTier {
     return {
       band: "mild",
       label: "Mild",
-      badgeClass: "bg-teal-500/20 text-teal-300 border-teal-500/40",
-      textClass: "text-teal-400",
-      borderClass: "border-teal-500/30 hover:border-teal-500/50",
-      bgClass: "bg-teal-500/[0.04]",
+      badgeClass: "score-tier-badge-mild",
+      textClass: "score-tier-text-mild",
+      borderClass: "hover:border-[var(--accent-sage)]",
+      bgClass: "score-tier-card-mild",
       gradientClass: "from-teal-500 via-cyan-400 to-teal-400",
       glowClass: "shadow-[0_0_12px_rgba(20,184,166,0.2)]",
       hex: "#14b8a6",
@@ -76,10 +78,10 @@ export function getScoreTier(score: number): ScoreTier {
   return {
     band: "boundary",
     label: "Low / Boundary",
-    badgeClass: "bg-slate-500/20 text-slate-300 border-slate-500/30",
-    textClass: "text-slate-400",
-    borderClass: "border-slate-700/60 hover:border-slate-600",
-    bgClass: "bg-slate-800/[0.2]",
+    badgeClass: "score-tier-badge-boundary",
+    textClass: "score-tier-text-boundary",
+    borderClass: "hover:border-[var(--border-strong)]",
+    bgClass: "score-tier-card-boundary",
     gradientClass: "from-slate-600 to-slate-500",
     glowClass: "",
     hex: "#64748b",
@@ -94,6 +96,7 @@ export function ResultsOverview({
   previousResult?: ScoredAssessmentResult | null;
 }) {
   const measured = result.radar.filter((d) => d.answeredCount > 0);
+  const reducedMotion = useReducedMotion();
   const [selected, setSelected] = useState(measured[0]?.dimension);
   const dimension =
     measured.find((d) => d.dimension === selected) || measured[0];
@@ -124,8 +127,8 @@ export function ResultsOverview({
           style={{ borderColor: "var(--border-hairline)" }}
         >
           <div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-rose-500/20 bg-rose-500/10 text-rose-300">
-              <Sparkles size={12} className="text-rose-400" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border score-tier-badge-peak">
+              <Sparkles size={12} />
               Overview &amp; Category Scores
             </span>
             <h2 className="font-display text-2xl sm:text-3xl text-[var(--ink-primary)] mt-2">
@@ -147,7 +150,7 @@ export function ResultsOverview({
 
         {/* The Grid of Category Scores */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mt-6">
-          {result.radar.map((d) => {
+          {result.radar.map((d, idx) => {
             const tier = getScoreTier(d.score);
             const isSelected = d.dimension === dimension.dimension;
             const prev = previousResult?.radar.find(
@@ -157,13 +160,20 @@ export function ResultsOverview({
               prev && d.answeredCount > 0 ? d.score - prev.score : null;
 
             return (
-              <button
+              <motion.button
                 key={d.dimension}
                 type="button"
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.42,
+                  delay: Math.min(idx * 0.055, 0.35),
+                  ease: [0.16, 1, 0.3, 1],
+                }}
                 onClick={() => setSelected(d.dimension)}
                 disabled={d.answeredCount === 0}
                 className={cn(
-                  "flex flex-col justify-between text-left p-4 sm:p-5 rounded-lg border transition-all duration-300 relative group overflow-hidden cursor-pointer",
+                  "flex flex-col justify-between text-left p-4 sm:p-5 rounded-xl border transition-all duration-300 relative group overflow-hidden cursor-pointer",
                   tier.bgClass,
                   tier.borderClass,
                   isSelected
@@ -193,7 +203,11 @@ export function ResultsOverview({
                         tier.textClass
                       )}
                     >
-                      {d.answeredCount ? d.score : "--"}
+                      {d.answeredCount ? (
+                        <AnimatedScoreNumber value={d.score} />
+                      ) : (
+                        "--"
+                      )}
                       <span className="text-xl font-bold ml-0.5">%</span>
                     </span>
 
@@ -222,15 +236,21 @@ export function ResultsOverview({
                         "var(--bg-inset, rgba(255,255,255,0.06))",
                     }}
                   >
-                    <div
+                    <motion.div
+                      initial={reducedMotion ? false : { width: "0%" }}
+                      animate={{
+                        width: `${d.answeredCount ? Math.max(d.score, 4) : 0}%`,
+                      }}
+                      transition={{
+                        duration: 0.72,
+                        delay: Math.min(0.12 + idx * 0.055, 0.45),
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
                       className={cn(
-                        "h-full rounded transition-all duration-700 bg-gradient-to-r",
+                        "sf-score-bar-animate h-full rounded bg-gradient-to-r",
                         tier.gradientClass,
                         tier.glowClass
                       )}
-                      style={{
-                        width: `${d.answeredCount ? Math.max(d.score, 4) : 0}%`,
-                      }}
                     />
                   </div>
 
@@ -249,7 +269,7 @@ export function ResultsOverview({
                     )}
                   </div>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -380,7 +400,10 @@ export function CommunityBenchmarks({
             </div>
             {d.available ? (
               <>
-                <DistributionHistogram dimension={d} />
+                <DistributionHistogram
+                  dimension={d}
+                  isSyntheticDemo={isSyntheticDemo}
+                />
                 <div
                   className="benchmark-track"
                   role="img"

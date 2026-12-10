@@ -15,6 +15,8 @@ import {
 import type { PartnerInvitation } from "@/lib/assessment/types";
 import { formatShortDate } from "@/lib/utils";
 import { ComparisonExample } from "@/components/home/DiscoveryPreview";
+import { buildIllustrativeRelationshipMap } from "@/lib/assessment/relationship-map";
+import { RelationshipMapView } from "@/components/compatibility/RelationshipMapView";
 
 interface CompatibilitySummaryCard {
   compatibilityId: string;
@@ -367,6 +369,14 @@ export function CouplesHubClient({
           ))}
         </div>
       </section>
+
+      {/* Standout Comprehensive Relationship Map Preview */}
+      <div className="mt-14">
+        <RelationshipMapView
+          map={buildIllustrativeRelationshipMap()}
+          heading="Example Couples Report"
+        />
+      </div>
     </div>
   );
 }

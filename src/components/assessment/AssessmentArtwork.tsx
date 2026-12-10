@@ -899,6 +899,59 @@ export function AssessmentArtwork({
           </>
         );
 
+      // 24. THE DELUSIONAL STANDARDS TEST (Celestial Probability Prism & Filter Rings)
+      case "population-standards":
+        return (
+          <>
+            <defs>
+              <linearGradient id={`${pfx}-std-g1`} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#a855f7" />
+                <stop offset="50%" stopColor="#f43f5e" />
+                <stop offset="100%" stopColor="#22d3ee" />
+              </linearGradient>
+              <radialGradient id={`${pfx}-std-core`} cx="50%" cy="68%" r="48%">
+                <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.65" />
+                <stop offset="45%" stopColor="#f43f5e" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#090711" stopOpacity="0" />
+              </radialGradient>
+              <filter id={`${pfx}-glow`}>
+                <feGaussianBlur stdDeviation="2.8" result="b" />
+                <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
+            <circle cx={cx} cy={cy + 8} r="48" fill={`url(#${pfx}-std-core)`} />
+            {/* Descending probability filter rings */}
+            <ellipse cx={cx} cy={cy - 32} rx="58" ry="11" fill="none" stroke="#a855f7" strokeWidth="1.4" opacity="0.72" />
+            <ellipse cx={cx} cy={cy - 12} rx="40" ry="9" fill="none" stroke="#f43f5e" strokeWidth="1.5" opacity="0.82" />
+            <ellipse cx={cx} cy={cy + 8} rx="24" ry="7" fill="none" stroke="#22d3ee" strokeWidth="1.6" opacity="0.9" />
+            {/* Funnel guide rays */}
+            <g stroke={`url(#${pfx}-std-g1)`} strokeWidth="1" opacity="0.55">
+              <line x1={cx - 58} y1={cy - 32} x2={cx} y2={cy + 34} />
+              <line x1={cx + 58} y1={cy - 32} x2={cx} y2={cy + 34} />
+              <line x1={cx - 28} y1={cy - 30} x2={cx} y2={cy + 34} strokeDasharray="2 3" />
+              <line x1={cx + 28} y1={cy - 30} x2={cx} y2={cy + 34} strokeDasharray="2 3" />
+            </g>
+            {/* Population starfield entering top */}
+            <circle cx={cx - 42} cy={cy - 34} r="2.2" fill="#c084fc" />
+            <circle cx={cx - 18} cy={cy - 38} r="2" fill="#fda4af" />
+            <circle cx={cx + 6} cy={cy - 35} r="2.2" fill="#67e8f9" />
+            <circle cx={cx + 32} cy={cy - 36} r="2" fill="#c084fc" />
+            <circle cx={cx - 22} cy={cy - 13} r="2" fill="#f43f5e" />
+            <circle cx={cx + 18} cy={cy - 11} r="2" fill="#67e8f9" />
+            {/* Rare radiant diamond match at apex */}
+            <g filter={`url(#${pfx}-glow)`}>
+              <polygon
+                points={`${cx},${cy + 20} ${cx + 11},${cy + 32} ${cx},${cy + 44} ${cx - 11},${cy + 32}`}
+                fill={`url(#${pfx}-std-g1)`}
+                fillOpacity="0.85"
+                stroke="#ffffff"
+                strokeWidth="1.2"
+              />
+              <circle cx={cx} cy={cy + 32} r="3" fill="#ffffff" />
+            </g>
+          </>
+        );
+
       // Category Fallbacks (if any unexpected slug)
       default: {
         const c1 = category === "personality" ? "#a855f7" : category === "compatibility" ? "#06b6d4" : "#f43f5e";
@@ -934,6 +987,13 @@ export function AssessmentArtwork({
       style={style}
     >
       {renderContent()}
+      {/* Subtle celestial starlight dust unifying all SoulFlame illustrations */}
+      <g opacity="0.6" aria-hidden="true">
+        <circle cx={cx - 86} cy={cy - 36} r="1.2" fill="#c084fc" />
+        <circle cx={cx + 88} cy={cy - 30} r="1.4" fill="#67e8f9" />
+        <circle cx={cx - 78} cy={cy + 34} r="1.1" fill="#fb7185" />
+        <circle cx={cx + 80} cy={cy + 36} r="1.2" fill="#e9d5ff" />
+      </g>
     </svg>
   );
 }

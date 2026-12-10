@@ -11,7 +11,7 @@ import {
 describe("Substantial assessment question banks", () => {
   it("offers 50–150 useful, distinct questions for every published test", () => {
     for (const assessment of builtInAssessments) {
-      expect(assessment.version).toBe("6.0.0");
+      expect(["6.0.0", "7.0.0"]).toContain(assessment.version);
       expect(assessment.questions.length).toBeGreaterThanOrEqual(50);
       expect(assessment.questions.length).toBeLessThanOrEqual(150);
       expect(inspectAssessmentDefinition(assessment).errors).toEqual([]);

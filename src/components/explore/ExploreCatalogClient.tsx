@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Search, LockKeyhole } from "lucide-react";
 import { standardsCard, type AssessmentSummary } from "@/lib/assessment/catalog-summary";
 const assessmentCategories = [
@@ -23,10 +24,16 @@ export function ExploreCatalogClient({
 }: {
   initialAssessments: AssessmentSummary[];
 }) {
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q") || "";
   const [category, setCategory] = useState<AssessmentCategorySlug | "all">(
     "all",
   );
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialQuery);
+  useEffect(() => {
+    const q = searchParams.get("q");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
   const [duration, setDuration] = useState("all");
   const [focus, setFocus] = useState("all");
   const [assessments] = useState<AssessmentSummary[]>(initialAssessments);
@@ -83,7 +90,9 @@ export function ExploreCatalogClient({
     focus !== "matching" &&
     focus !== "general" &&
     focus !== "collection" &&
-    "The Delusional Standards Test age height income money body men women population".includes(query);
+    "the delusional standards test age height income money body men women population calculator".includes(
+      query,
+    );
   const ordered = [...filtered].sort(
     (a, b) =>
       Number(b.slug === "attachment-style-discovery") -

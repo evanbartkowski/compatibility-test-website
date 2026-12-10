@@ -351,3 +351,83 @@ export function estimate(filters: Filters) {
 export function inchesLabel(n: number) {
   return `${Math.floor(n / 12)}'${n % 12}"`;
 }
+
+export interface FilterImpactItem {
+  id: string;
+  label: string;
+  share: number;
+  cutPercent: number;
+  relaxMultiplier: number;
+  note: string;
+  relaxedFilters: Filters;
+}
+
+export function unrestrictedFilters(gender: Gender): Filters {
+  return {
+    ...defaultFilters,
+    gender,
+    ageMin: 18,
+    ageMax: 80,
+    heightMin: 58,
+    heightMax: 80,
+    incomeMin: 0,
+    incomeMax: 400000,
+    weightMin: 90,
+    weightMax: 320,
+    married: "any",
+    kids: "either",
+  };
+}
+
+const FACTOR_RELAXERS: Record<string, (f: Filters) => Filters> = {
+  Age: (f) => ({ ...f, ageMin: 18, ageMax: 80 }),
+  Height: (f) => ({ ...f, heightMin: 58, heightMax: 80 }),
+  Income: (f) => ({ ...f, incomeMin: 0, incomeMax: 400000 }),
+  Weight: (f) => ({ ...f, weightMin: 90, weightMax: 320 }),
+  Eyes: (f) => ({ ...f, eye: "any" }),
+  Hair: (f) => ({ ...f, hair: "any" }),
+  Ethnicity: (f) => ({ ...f, ethnicity: "any" }),
+  Religion: (f) => ({ ...f, religion: "any" }),
+  Alcohol: (f) => ({ ...f, drinks: "any" }),
+  Cigarettes: (f) => ({ ...f, smokes: "any" }),
+  Cannabis: (f) => ({ ...f, cannabis: "any" }),
+  Marriage: (f) => ({ ...f, married: "any" }),
+  Body: (f) => ({ ...f, body: "any" }),
+  "Wants kids": (f) => ({ ...f, kids: "either" }),
+  "Already a parent": (f) => ({ ...f, hasChildren: "any" }),
+  Education: (f) => ({ ...f, education: "any" }),
+  Politics: (f) => ({ ...f, politics: "any" }),
+  Region: (f) => ({ ...f, region: "any" }),
+  "Urban or rural": (f) => ({ ...f, urban: "any" }),
+  Employment: (f) => ({ ...f, employed: "any" }),
+  Exercise: (f) => ({ ...f, exercise: "any" }),
+  Tattoos: (f) => ({ ...f, tattoos: "any" }),
+  Disability: (f) => ({ ...f, disability: "any" }),
+  Veteran: (f) => ({ ...f, veteran: "any" }),
+  "Language at home": (f) => ({ ...f, language: "any" }),
+  "Wants marriage": (f) => ({ ...f, marriageIntent: "any" }),
+};
+
+export function analyzeFilterImpacts(filters: Filters): FilterImpactItem[] {
+  const baseline = estimate(filters);
+  return baseline.factors
+    .map((factor) => {
+      const relaxer = FACTOR_RELAXERS[factor.label];
+      const relaxedFilters = relaxer ? relaxer(filters) : filters;
+      const relaxed = estimate(relaxedFilters);
+      const relaxMultiplier =
+        baseline.share > 0
+          ? Number((relaxed.share / baseline.share).toFixed(2))
+          : 1;
+      return {
+        id: factor.label.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+        label: factor.label,
+        share: factor.share,
+        cutPercent: Math.max(0, Math.min(100, Math.round((1 - factor.share) * 100))),
+        relaxMultiplier: Math.max(1, relaxMultiplier),
+        note: factor.note,
+        relaxedFilters,
+      };
+    })
+    .sort((a, b) => a.share - b.share);
+}

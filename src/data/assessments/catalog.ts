@@ -15,8 +15,9 @@ import { curatedAssessments, versionThreeAssessments } from "./curated";
 import { intimacyAssessments } from "./intimacy";
 import { withAdviceProfile } from "./advice-profiles";
 import { publishCandidRevision } from "./candid";
+import { publishDeepRevision } from "./candid/deep-publish";
 import { publishLegacyCandid } from "./candid/legacy-publish";
-import { extraAssessments } from "./extra-tests";
+import { extraAssessments, legacyExtraAssessments } from "./extra-tests";
 
 export interface AssessmentCategoryMeta {
   slug: AssessmentCategorySlug;
@@ -99,14 +100,10 @@ export const assessmentCategories: AssessmentCategoryMeta[] = [
 ];
 
 export const legacyAssessments: AssessmentDefinition[] = [
-  // Category A — Sexuality & Intimacy (11 tests: #1 flagship + #2-#9 + #29 BDSM + #30 Kink)
   intimacyPartnerPreferencesAssessment,
   ...categoryAIntimacyAssessments,
-  // Category B — Romance & Attraction (#10-#17)
   ...categoryBRomanceAssessments,
-  // Category C — Personality & Self-Knowledge (#18-#22)
   ...categoryCPersonalityAssessments,
-  // Category D — Couples & Compatibility (#23-#28)
   ...categoryDCouplesAssessments,
 ];
 
@@ -115,16 +112,25 @@ export const versionTwoAssessments: AssessmentDefinition[] = [
   emotionalAvailabilityAssessment,
 ];
 
-export const archivedAssessments: AssessmentDefinition[] = [
-  ...legacyAssessments,
-  ...versionTwoAssessments,
-  ...versionThreeAssessments,
-  ...curatedAssessments,
-  ...intimacyAssessments,
-  ...curatedAssessments.map(publishLegacyCandid),
-  ...intimacyAssessments.map(publishLegacyCandid),
-  ...intimacyAssessments.map(publishCandidRevision).map(withAdviceProfile),
-];
+let cachedArchivedAssessments: AssessmentDefinition[] | null = null;
+
+export function getArchivedAssessments(): AssessmentDefinition[] {
+  if (!cachedArchivedAssessments) {
+    cachedArchivedAssessments = [
+      ...legacyAssessments,
+      ...versionTwoAssessments,
+      ...versionThreeAssessments,
+      ...curatedAssessments,
+      ...intimacyAssessments,
+      ...curatedAssessments.map(publishLegacyCandid),
+      ...intimacyAssessments.map(publishLegacyCandid),
+      ...curatedAssessments.map(publishCandidRevision).map(withAdviceProfile),
+      ...intimacyAssessments.map(publishCandidRevision).map(withAdviceProfile),
+      ...legacyExtraAssessments.map(withAdviceProfile),
+    ];
+  }
+  return cachedArchivedAssessments;
+}
 
 export const activeIntimacySlugs = new Set([
   "aftercare-recovery-style",
@@ -138,15 +144,15 @@ export const activeIntimacyAssessments = intimacyAssessments.filter((a) =>
   activeIntimacySlugs.has(a.slug),
 );
 
-export const coreAssessments = curatedAssessments.map(publishCandidRevision);
+export const coreAssessments = curatedAssessments.map(publishDeepRevision);
 export const builtInAssessments = [
   ...coreAssessments,
-  ...activeIntimacyAssessments.map(publishCandidRevision),
+  ...activeIntimacyAssessments.map(publishDeepRevision),
   ...extraAssessments,
 ].map(withAdviceProfile);
 
 export function getArchivedAssessmentBySlug(slug: string, version = "2.0.0") {
-  return archivedAssessments.find(
+  return getArchivedAssessments().find(
     (a) => a.slug === slug && a.version === version,
   );
 }

@@ -1,12 +1,15 @@
 import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { brandConfig } from "@/config/brand";
 import {
   builtInAssessments,
-  archivedAssessments,
+  getArchivedAssessments,
   getAssessmentBySlug,
 } from "@/data/assessments/catalog";
+import type { FunnelEventType } from "@/lib/analytics/funnel";
+import {
+  createStoreAdapter,
+  resolveStorageBackendMode,
+} from "@/lib/server/store-adapter";
 import {
   referenceChartAuditItems,
   type ReferenceChartItem,
@@ -125,23 +128,28 @@ interface PersistedDatabase {
   userPrivacyPrefs: Record<string, UserPrivacyPreferences>;
   auditEvents: AuditEventRecord[];
   emailTemplates?: EmailTemplateConfig;
+  funnelMetrics?: Record<string, FunnelAssessmentCounters>;
 }
 
-const DATA_DIR =
-  process.env.BETWEEN_US_DATA_DIR ||
-  path.join(process.cwd(), ".between-us-data");
-const STORE_PATH = path.join(DATA_DIR, "store.json");
+export interface FunnelAssessmentCounters {
+  views: number;
+  starts: number;
+  completions: number;
+  shareExports: number;
+  compareCodes: number;
+  partnerInvites: number;
+  pageAdvances: Record<string, number>;
+  updatedAt: string;
+}
 
 const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig = {
-  secureLinkSubject: "Your private Truth Desire summary link",
-  secureLinkIntro:
-    "Here is your expiring private access link to revisit your Truth Desire reflection report. Because links expire automatically, your full results remain stored only inside your protected session.",
-  summarySubject: "Your personal reflection highlights from Truth Desire",
+  secureLinkSubject: `Your private ${brandConfig.name} summary link`,
+  secureLinkIntro: `Here is your expiring private access link to revisit your ${brandConfig.name} reflection report. Because links expire automatically, your full results remain stored only inside your protected session.`,
+  summarySubject: `Your personal reflection highlights from ${brandConfig.name}`,
   summaryIntro:
     "Below is the high-level insight summary you requested. Sensitive act-level selections and raw boundary answers are omitted from this email body.",
-  pdfSubject: "Your Truth Desire report export",
-  pdfDisclaimer:
-    "Important privacy reminder: you explicitly requested a PDF attachment. Downloaded or emailed attachments persist in your inbox outside Truth Desire.",
+  pdfSubject: `Your ${brandConfig.name} report export`,
+  pdfDisclaimer: `Important privacy reminder: you explicitly requested a PDF attachment. Downloaded or emailed attachments persist in your inbox outside ${brandConfig.name}.`,
   updatedAt: "2026-11-08T00:00:00.000Z",
 };
 
@@ -166,56 +174,41 @@ function emptyDb(): PersistedDatabase {
     userPrivacyPrefs: {},
     auditEvents: [],
     emailTemplates: DEFAULT_EMAIL_TEMPLATES,
+    funnelMetrics: {},
+  };
+}
+
+function normalizeDb(parsed: Partial<PersistedDatabase>): PersistedDatabase {
+  return {
+    liveAssessmentVersions: parsed.liveAssessmentVersions || {},
+    revokedAccountSessions: parsed.revokedAccountSessions || {},
+    sharedProfiles: parsed.sharedProfiles || {},
+    submissions: parsed.submissions || {},
+    invitations: parsed.invitations || {},
+    compatibilities: parsed.compatibilities || {},
+    customAssessments: parsed.customAssessments || {},
+    assessmentVersions: parsed.assessmentVersions || {},
+    editorialOverrides: parsed.editorialOverrides || {},
+    accessGrants: parsed.accessGrants || {},
+    emailVerifications: parsed.emailVerifications || {},
+    verifiedEmailSessions: parsed.verifiedEmailSessions || {},
+    emailDeliveries: parsed.emailDeliveries || [],
+    multiRaterInvites: parsed.multiRaterInvites || {},
+    multiRaterSubmissions: parsed.multiRaterSubmissions || {},
+    sharedBucketLists: parsed.sharedBucketLists || {},
+    userPrivacyPrefs: parsed.userPrivacyPrefs || {},
+    auditEvents: parsed.auditEvents || [],
+    emailTemplates: parsed.emailTemplates || DEFAULT_EMAIL_TEMPLATES,
+    funnelMetrics: parsed.funnelMetrics || {},
   };
 }
 
 function readDb(): PersistedDatabase {
-  try {
-    if (!fs.existsSync(STORE_PATH)) {
-      return emptyDb();
-    }
-    const raw = fs.readFileSync(STORE_PATH, "utf-8");
-    const parsed = JSON.parse(raw) as Partial<PersistedDatabase>;
-    return {
-      liveAssessmentVersions: parsed.liveAssessmentVersions || {},
-      revokedAccountSessions: parsed.revokedAccountSessions || {},
-      sharedProfiles: parsed.sharedProfiles || {},
-      submissions: parsed.submissions || {},
-      invitations: parsed.invitations || {},
-      compatibilities: parsed.compatibilities || {},
-      customAssessments: parsed.customAssessments || {},
-      assessmentVersions: parsed.assessmentVersions || {},
-      editorialOverrides: parsed.editorialOverrides || {},
-      accessGrants: parsed.accessGrants || {},
-      emailVerifications: parsed.emailVerifications || {},
-      verifiedEmailSessions: parsed.verifiedEmailSessions || {},
-      emailDeliveries: parsed.emailDeliveries || [],
-      multiRaterInvites: parsed.multiRaterInvites || {},
-      multiRaterSubmissions: parsed.multiRaterSubmissions || {},
-      sharedBucketLists: parsed.sharedBucketLists || {},
-      userPrivacyPrefs: parsed.userPrivacyPrefs || {},
-      auditEvents: parsed.auditEvents || [],
-      emailTemplates: parsed.emailTemplates || DEFAULT_EMAIL_TEMPLATES,
-    };
-  } catch (error) {
-    throw new Error(
-      "The private data store could not be read safely. Restore access or a valid backup before continuing.",
-      { cause: error },
-    );
-  }
+  return createStoreAdapter<PersistedDatabase>().read(emptyDb, normalizeDb);
 }
 
 function writeDb(db: PersistedDatabase): void {
-  if (process.env.NODE_ENV === "production" && !process.env.BETWEEN_US_DATA_DIR)
-    throw new Error(
-      "Configure BETWEEN_US_DATA_DIR on a persistent private volume before saving production data.",
-    );
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  const tmpPath = `${STORE_PATH}.tmp.${crypto.randomBytes(4).toString("hex")}`;
-  fs.writeFileSync(tmpPath, JSON.stringify(db, null, 2), "utf-8");
-  fs.renameSync(tmpPath, STORE_PATH);
+  createStoreAdapter<PersistedDatabase>().write(db);
 }
 
 function hashToken(token: string): string {
@@ -255,7 +248,9 @@ function resolveAssessmentFromDb(
   const archived = (revision: string) =>
     db.assessmentVersions[slug + "@" + revision] ||
     builtInAssessments.find((a) => a.slug === slug && a.version === revision) ||
-    archivedAssessments.find((a) => a.slug === slug && a.version === revision) ||
+    getArchivedAssessments().find(
+      (a) => a.slug === slug && a.version === revision,
+    ) ||
     Object.values(db.submissions).find(
       (s) => s.assessmentSlug === slug && s.assessmentVersion === revision,
     )?.assessmentSnapshot ||
@@ -309,7 +304,7 @@ export function listAssessmentVersions() {
   const db = readDb();
   const revisions = new Map<string, AssessmentDefinition>();
   for (const a of [
-    ...archivedAssessments,
+    ...getArchivedAssessments(),
     ...builtInAssessments,
     ...Object.values(db.assessmentVersions),
     ...Object.values(db.customAssessments),
@@ -1690,6 +1685,44 @@ export function saveEmailTemplates(
   return next;
 }
 
+export function recordFunnelEvent(params: {
+  event: FunnelEventType;
+  slug: string;
+  pageIndex?: number;
+}) {
+  const db = readDb();
+  if (!db.funnelMetrics) db.funnelMetrics = {};
+  const existing = db.funnelMetrics[params.slug] || {
+    views: 0,
+    starts: 0,
+    completions: 0,
+    shareExports: 0,
+    compareCodes: 0,
+    partnerInvites: 0,
+    pageAdvances: {},
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (params.event === "assessment_viewed") existing.views += 1;
+  else if (params.event === "assessment_started") existing.starts += 1;
+  else if (params.event === "assessment_completed") existing.completions += 1;
+  else if (params.event === "share_card_exported") existing.shareExports += 1;
+  else if (params.event === "compare_code_copied") existing.compareCodes += 1;
+  else if (params.event === "partner_invite_created")
+    existing.partnerInvites += 1;
+  else if (
+    params.event === "page_advanced" &&
+    typeof params.pageIndex === "number"
+  ) {
+    const key = `p${params.pageIndex}`;
+    existing.pageAdvances[key] = (existing.pageAdvances[key] || 0) + 1;
+  }
+
+  existing.updatedAt = new Date().toISOString();
+  db.funnelMetrics[params.slug] = existing;
+  writeDb(db);
+}
+
 export function getAdminTelemetrySummary() {
   const db = readDb();
   const submissions = Object.values(db.submissions);
@@ -1701,11 +1734,13 @@ export function getAdminTelemetrySummary() {
     if (s.consent.optInCommunityStats) bySlug[s.assessmentSlug].optedIn += 1;
   }
   return {
+    storageBackend: resolveStorageBackendMode(),
     totalSubmissions: submissions.length,
     totalInvitations: Object.keys(db.invitations).length,
     totalCompatibilities: Object.keys(db.compatibilities).length,
     totalEmailDeliveries: db.emailDeliveries.length,
     byAssessment: bySlug,
+    funnelMetrics: db.funnelMetrics || {},
     recentAuditEvents: db.auditEvents.slice(0, 40),
   };
 }

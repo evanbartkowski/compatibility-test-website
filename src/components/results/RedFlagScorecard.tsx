@@ -3,12 +3,15 @@
 import React, { useMemo } from "react";
 import {
   AlertTriangle,
+  CheckCircle2,
   Flame,
+  Shield,
   ShieldAlert,
   EyeOff,
   HeartCrack,
   Wine,
   Scale,
+  Zap,
 } from "lucide-react";
 import type { ScoredAssessmentResult } from "@/lib/assessment/types";
 import { cn } from "@/lib/utils";
@@ -80,9 +83,10 @@ function getSeverity(overall: number) {
   if (overall >= 80) {
     return {
       title: "Walking Hazard",
-      badge: "Severe Flag 🚨",
-      color: "text-rose-400",
-      bgClass: "bg-rose-500/10 border-rose-500/30",
+      badge: "Severe Flag",
+      icon: Flame,
+      color: "score-tier-text-peak",
+      bgClass: "score-tier-badge-peak",
       barGradient: "from-rose-600 via-red-500 to-rose-400",
       summary: "High relationship volatility. Secretive habits, emotional withdrawal, and reactive drama create severe instability.",
     };
@@ -90,9 +94,10 @@ function getSeverity(overall: number) {
   if (overall >= 60) {
     return {
       title: "Major Red Flags",
-      badge: "Major Flag ⚠️",
-      color: "text-orange-400",
-      bgClass: "bg-orange-500/10 border-orange-500/30",
+      badge: "Major Flag",
+      icon: AlertTriangle,
+      color: "score-tier-text-peak",
+      bgClass: "score-tier-badge-peak",
       barGradient: "from-orange-500 to-rose-500",
       summary: "Significant toxic patterns. Disloyalty leaks, avoidance tactics, and scorekeeping are actively hurting relationship trust.",
     };
@@ -100,9 +105,10 @@ function getSeverity(overall: number) {
   if (overall >= 40) {
     return {
       title: "Moderate Red Flag Zone",
-      badge: "Moderate Flag ⚡",
-      color: "text-amber-400",
-      bgClass: "bg-amber-500/10 border-amber-500/30",
+      badge: "Moderate Flag",
+      icon: Zap,
+      color: "score-tier-text-moderate",
+      bgClass: "score-tier-badge-moderate",
       barGradient: "from-amber-500 to-orange-500",
       summary: "Noticeable defensive habits. You have occasional toxic instincts when hurt, insecure, or overwhelmed by tough discussions.",
     };
@@ -110,18 +116,20 @@ function getSeverity(overall: number) {
   if (overall >= 20) {
     return {
       title: "Mild Warning Flags",
-      badge: "Low Risk 🛡️",
-      color: "text-emerald-400",
-      bgClass: "bg-emerald-500/10 border-emerald-500/30",
+      badge: "Low Risk",
+      icon: Shield,
+      color: "score-tier-text-mild",
+      bgClass: "score-tier-badge-mild",
       barGradient: "from-teal-500 to-emerald-400",
       summary: "Mostly healthy relationship patterns. Minor communication quirks or boundary slip-ups that are easily resolved with honest talk.",
     };
   }
   return {
     title: "Green Flag Safe",
-    badge: "Green Flag ✅",
-    color: "text-emerald-400",
-    bgClass: "bg-emerald-500/10 border-emerald-500/30",
+    badge: "Green Flag",
+    icon: CheckCircle2,
+    color: "score-tier-text-mild",
+    bgClass: "score-tier-badge-mild",
     barGradient: "from-emerald-500 to-teal-400",
     summary: "Exceptionally grounded and emotionally mature. You communicate with transparency, respect boundaries, and don't play manipulative games.",
   };
@@ -155,6 +163,7 @@ export function RedFlagScorecard({ result }: RedFlagScorecardProps) {
   }, [subcategories]);
 
   const severity = getSeverity(overall);
+  const SeverityIcon = severity.icon;
   const highestFlag = subcategories[0];
   const lowestFlag = subcategories[subcategories.length - 1];
 
@@ -175,11 +184,10 @@ export function RedFlagScorecard({ result }: RedFlagScorecardProps) {
               <span
                 className={cn(
                   "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border",
-                  severity.bgClass,
-                  severity.color
+                  severity.bgClass
                 )}
               >
-                <Flame size={13} />
+                <SeverityIcon size={13} aria-hidden="true" />
                 {severity.badge}
               </span>
               <span className="text-xs text-[var(--ink-muted)]">
@@ -198,13 +206,13 @@ export function RedFlagScorecard({ result }: RedFlagScorecardProps) {
             {highestFlag && (
               <div className="pt-2 flex flex-wrap items-center gap-2 text-xs">
                 <span className="text-[var(--ink-muted)]">Biggest red flag:</span>
-                <span className="font-semibold text-rose-300 bg-rose-500/10 border border-rose-500/30 px-2.5 py-0.5 rounded-md">
+                <span className="font-semibold score-tier-badge-peak border px-2.5 py-0.5 rounded-md">
                   {highestFlag.name} ({highestFlag.score}%)
                 </span>
                 {lowestFlag && (
                   <>
                     <span className="text-[var(--ink-muted)] ml-2">Cleanest area:</span>
-                    <span className="font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-md">
+                    <span className="font-semibold score-tier-badge-mild border px-2.5 py-0.5 rounded-md">
                       {lowestFlag.name} ({lowestFlag.score}%)
                     </span>
                   </>
@@ -271,10 +279,10 @@ export function RedFlagScorecard({ result }: RedFlagScorecardProps) {
           const isHigh = sub.score >= 60;
           const isMid = sub.score >= 35 && sub.score < 60;
           const badgeClass = isHigh
-            ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+            ? "score-tier-badge-peak"
             : isMid
-              ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
-              : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
+              ? "score-tier-badge-moderate"
+              : "score-tier-badge-mild";
           
           const barColor = isHigh
             ? "bg-gradient-to-r from-rose-500 to-pink-500 shadow-[0_0_8px_rgba(244,63,94,0.4)]"
@@ -303,7 +311,7 @@ export function RedFlagScorecard({ result }: RedFlagScorecardProps) {
                         borderColor: "var(--border-hairline)",
                       }}
                     >
-                      <Icon size={16} className={isHigh ? "text-rose-400" : isMid ? "text-amber-400" : "text-emerald-400"} />
+                      <Icon size={16} className={isHigh ? "score-tier-text-peak" : isMid ? "score-tier-text-moderate" : "score-tier-text-mild"} />
                     </div>
                     <div>
                       <h4 className="font-display text-base font-semibold text-[var(--ink-primary)]">
@@ -333,7 +341,7 @@ export function RedFlagScorecard({ result }: RedFlagScorecardProps) {
 
               <div className="mt-4 pt-3 border-t flex items-center justify-between text-[11px]" style={{ borderColor: "var(--border-hairline)" }}>
                 <span className="text-[var(--ink-muted)]">Risk Level:</span>
-                <span className={cn("font-medium", isHigh ? "text-rose-400" : isMid ? "text-amber-400" : "text-emerald-400")}>
+                <span className={cn("font-medium", isHigh ? "score-tier-text-peak" : isMid ? "score-tier-text-moderate" : "score-tier-text-mild")}>
                   {isHigh ? "High Red Flag" : isMid ? "Moderate Risk" : "Low Risk / Clean"}
                 </span>
               </div>

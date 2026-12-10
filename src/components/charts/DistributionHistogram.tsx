@@ -3,15 +3,36 @@ import { useState } from "react";
 import type { CommunityDimensionComparison } from "@/lib/assessment/community";
 export function DistributionHistogram({
   dimension,
+  isSyntheticDemo,
 }: {
   dimension: CommunityDimensionComparison;
+  isSyntheticDemo?: boolean;
 }) {
   const [active, setActive] = useState<number | null>(null);
   if (!dimension.histogram) return null;
   const bins = dimension.histogram;
   const highest = Math.max(1, ...bins.map((bin) => bin.count));
+  const synthetic = Boolean(isSyntheticDemo ?? dimension.isSyntheticDemo);
+  const tailNote =
+    dimension.percentile !== null && dimension.percentile >= 85
+      ? `Top ${Math.max(1, 100 - dimension.percentile)}% of this sample — markedly higher than the typical respondent.`
+      : dimension.percentile !== null && dimension.percentile <= 15
+        ? `Bottom ${Math.max(1, dimension.percentile)}% of this sample — markedly lower than the typical respondent.`
+        : null;
   return (
     <div className="distribution-chart">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ink-muted)]">
+        <span>
+          {synthetic
+            ? `Illustrative distribution (fictional demo sample, n=${dimension.respondentCount})`
+            : `Opted-in website distribution (n=${dimension.respondentCount})`}
+        </span>
+        {dimension.percentile !== null && (
+          <span className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
+            {dimension.percentile}th percentile
+          </span>
+        )}
+      </div>
       <div
         className="distribution-bars"
         role="group"
@@ -49,8 +70,8 @@ export function DistributionHistogram({
       </div>
       <p className="distribution-tooltip" role="status">
         {active === null
-          ? "Choose a bar to inspect the measured distribution."
-          : `${bins[active].count} participants (${bins[active].percent}%) scored from ${bins[active].min} to ${bins[active].max}${active === 9 ? ", including 100" : " (upper limit excluded)"}.`}
+          ? tailNote ?? "Choose a bar to inspect the measured distribution."
+          : `${bins[active].count} ${synthetic ? "example entries" : "participants"} (${bins[active].percent}%) scored from ${bins[active].min} to ${bins[active].max}${active === 9 ? ", including 100" : " (upper limit excluded)"}.`}
       </p>
     </div>
   );

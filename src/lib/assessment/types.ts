@@ -800,6 +800,18 @@ export interface CompatibilityReport {
   whereYouDiffer: CompatibilityPairItem[];
   sharedCuriosities: CompatibilityPairItem[];
   boundaryConsiderations: CompatibilityPairItem[];
+  fundamentalIncompatibilities?: Array<{
+    questionId: string;
+    topic: string;
+    category: string;
+    severity: "boundary_conflict" | "essential_mismatch";
+    detail: string;
+  }>;
+  enthusiasmSummary?: {
+    mutualEnthusiasmCount: number;
+    supportiveWillingnessCount: number;
+    note: string;
+  };
   coupleInsights: string[];
   conversationStarters: string[];
   fantasyReveals?: {

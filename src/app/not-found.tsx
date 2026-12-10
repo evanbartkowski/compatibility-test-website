@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { brandConfig } from "@/config/brand";
 
 export default function NotFound() {
   return (
@@ -22,7 +23,7 @@ export default function NotFound() {
             color: "var(--accent-plum-contrast)",
           }}
         >
-          Return to Between Us
+          Return to {brandConfig.name}
         </Link>
       </div>
     </div>

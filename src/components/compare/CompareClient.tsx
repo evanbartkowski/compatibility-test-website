@@ -15,6 +15,18 @@ import {
   Zap,
 } from "lucide-react";
 import { formatShortDate } from "@/lib/utils";
+import { brandConfig } from "@/config/brand";
+import {
+  compareCodeToRoleScores,
+  decodeCompareCode,
+  encodeCompareCode,
+} from "@/lib/assessment/compare-code";
+import {
+  buildRelationshipMapFromRoleCompare,
+  type ComprehensiveRelationshipMap,
+} from "@/lib/assessment/relationship-map";
+import { RelationshipMapView } from "@/components/compatibility/RelationshipMapView";
+import { trackFunnelEvent } from "@/lib/analytics/funnel";
 import { compareRoleSets, type RoleScore } from "@/lib/assessment/role-rankings";
 import { useSavedResults, type SavedResultEntry } from "@/lib/assessment/use-saved-results";
 import { areHistoryResultsComparable } from "@/lib/assessment/definition";
@@ -173,14 +185,54 @@ export function CompareClient({ initialSubmissions }: { initialSubmissions?: Sav
     } catch { setPartnerComparisonResult("Copy is unavailable. Open the partner invitation page directly."); }
   };
 
-  const handleParsePartnerCode = async () => {
-    const raw = partnerCodeInput.trim();
-    const id = raw.match(/sub_[A-Za-z0-9_-]{8,80}/)?.[0];
-    if (!id) {
-      setPartnerCompare(null);
-      setPartnerComparisonResult("Paste a result ID. A result ID is not a guessable score.");
+  const [myCompareCode, setMyCompareCode] = useState<string>("");
+  const [allowSensitiveCode, setAllowSensitiveCode] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [myCodeError, setMyCodeError] = useState<string | null>(null);
+  const [partnerMap, setPartnerMap] =
+    useState<ComprehensiveRelationshipMap | null>(null);
+
+  const handleGenerateMyCode = () => {
+    if (!subA) {
+      setMyCodeError("Complete and save a test first to create your compare code.");
       return;
     }
+    setMyCodeError(null);
+    const sensitive =
+      Boolean(subA.result.adultsOnly) ||
+      subA.result.assessmentCategory === "sexuality-intimacy";
+    try {
+      const code = encodeCompareCode(subA.result, {
+        allowSensitive: !sensitive || allowSensitiveCode,
+        includeArchetype: true,
+      });
+      setMyCompareCode(code);
+    } catch (err) {
+      setMyCodeError(
+        err instanceof Error ? err.message : "Unable to create compare code.",
+      );
+    }
+  };
+
+  const handleCopyMyCode = async () => {
+    if (!myCompareCode) return;
+    try {
+      await navigator.clipboard.writeText(myCompareCode);
+      setCopiedCode(true);
+      if (subA) {
+        trackFunnelEvent({
+          event: "compare_code_copied",
+          slug: subA.assessmentSlug,
+        });
+      }
+      setTimeout(() => setCopiedCode(false), 2200);
+    } catch {
+      setMyCodeError("Copy is unavailable in this browser. Select the code text manually.");
+    }
+  };
+
+  const handleParsePartnerCode = async () => {
+    const raw = partnerCodeInput.trim();
     const mine = subA?.result.roleRankings?.length
       ? subA.result.roleRankings
       : subA?.result.radar.map((d) => ({
@@ -192,25 +244,74 @@ export function CompareClient({ initialSubmissions }: { initialSubmissions?: Sav
           you: "",
           try: [],
         })) || [];
+
+    // 1. Offline / zero-backend SF1 Compare Code (works on static hosting too!)
+    const decoded = decodeCompareCode(raw);
+    if (decoded) {
+      if (mine.length === 0) {
+        setPartnerCompare(null);
+        setPartnerComparisonResult(
+          `Loaded ${decoded.title} summary code (${decoded.items.length} categories). Take or select your own saved result on this device to compare.`,
+        );
+        return;
+      }
+      const theirs = compareCodeToRoleScores(decoded);
+      const report = compareRoleSets(mine, theirs);
+      setPartnerCompare(report);
+      setPartnerMap(
+        buildRelationshipMapFromRoleCompare({
+          mine,
+          theirs,
+          compareReport: report,
+          partnerTitle: decoded.archetype || decoded.title,
+        }),
+      );
+      setPartnerComparisonResult(
+        `${decoded.title}${decoded.archetype ? ` (${decoded.archetype})` : ""}: alignment ${report.score}%. ${report.summary}`,
+      );
+      return;
+    }
+
+    // 2. Fallback to server-backed result ID lookup
+    const id = raw.match(/sub_[A-Za-z0-9_-]{8,80}/)?.[0];
+    if (!id) {
+      setPartnerCompare(null);
+      setPartnerMap(null);
+      setPartnerComparisonResult(
+        "Paste a partner SF1 compare code or your own saved result ID.",
+      );
+      return;
+    }
     setPartnerCompare(null);
+    setPartnerMap(null);
     try {
-    const res = await fetch(`/api/results/${id}/profile`);
-    if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) {
-      setPartnerCompare(null);
-      setPartnerComparisonResult("This result is unavailable or belongs to another person. Use a private partner invitation to compare with someone else.");
-      return;
+      const res = await fetch(`/api/results/${id}/profile`);
+      if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) {
+        setPartnerCompare(null);
+        setPartnerComparisonResult(
+          "This result is unavailable or belongs to another person. Ask your partner for their SF1 compare code or use a private partner invitation.",
+        );
+        return;
+      }
+      const data = await res.json();
+      const theirs = (data.roles || []) as RoleScore[];
+      if (mine.length === 0) {
+        setPartnerCompare(null);
+        setPartnerComparisonResult(
+          `Found ${data.title}. Take or select your own saved result on this device to compare.`,
+        );
+        return;
+      }
+      const report = compareRoleSets(mine, theirs);
+      setPartnerCompare(report);
+      setPartnerComparisonResult(
+        `${data.title}: fit ${report.score}%. ${report.summary}`,
+      );
+    } catch {
+      setPartnerComparisonResult(
+        "The comparison service could not be reached. Paste an offline SF1 compare code instead.",
+      );
     }
-    const data = await res.json();
-    const theirs = (data.roles || []) as RoleScore[];
-    if (mine.length === 0) {
-      setPartnerCompare(null);
-      setPartnerComparisonResult(`Found ${data.title}. Take or select your own saved result on this device to compare.`);
-      return;
-    }
-    const report = compareRoleSets(mine, theirs);
-    setPartnerCompare(report);
-    setPartnerComparisonResult(`${data.title}: fit ${report.score}%. ${report.summary}`);
-    } catch { setPartnerComparisonResult("The comparison service could not be reached. Try again when connected."); }
   };
 
   // Archetypes are authored examples, separate from personal measurements.
@@ -584,47 +685,111 @@ export function CompareClient({ initialSubmissions }: { initialSubmissions?: Sav
             </p>
 
             <div className="mt-6 grid gap-6 md:grid-cols-2">
-              {/* Option A: Send Link */}
-              <div className="rounded-2xl border bg-[var(--bg-canvas)] p-6" style={{ borderColor: "var(--border-hairline)" }}>
+              {/* Option A: Share Your Offline Compare Code or Invite */}
+              <div className="rounded-2xl border bg-[var(--bg-canvas)] p-6 space-y-4" style={{ borderColor: "var(--border-hairline)" }}>
                 <div className="flex items-center gap-2 text-[var(--accent-plum)]">
                   <HeartHandshake size={18} />
-                  <h3 className="font-semibold text-sm">Step 1: Invite Your Partner</h3>
+                  <h3 className="font-semibold text-sm">Step 1: Share Your Code or Invite</h3>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                  Share this invitation link. Your partner takes the same candid assessment on their phone or laptop.
+                <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+                  Generate an offline summary compare code from your saved result (works without an account or server), or send your partner the couples page link.
                 </p>
-                <div className="mt-4 flex gap-2">
+                {subA && (
+                  <div className="space-y-2.5 rounded-xl border p-3.5" style={{ borderColor: "var(--border-hairline)", backgroundColor: "var(--bg-subtle)" }}>
+                    <p className="text-xs font-medium text-[var(--ink-primary)]">
+                      Selected result: {subA.result.assessmentTitle}
+                    </p>
+                    {(subA.result.adultsOnly || subA.result.assessmentCategory === "sexuality-intimacy") && (
+                      <label className="flex cursor-pointer items-start gap-2 text-[11px] text-[var(--ink-secondary)]">
+                        <input
+                          type="checkbox"
+                          checked={allowSensitiveCode}
+                          onChange={(e) => {
+                            setAllowSensitiveCode(e.target.checked);
+                            setMyCompareCode("");
+                          }}
+                          className="mt-0.5 accent-[var(--accent-plum)]"
+                        />
+                        Include my 18+ summary scores in this compare code (no raw answers)
+                      </label>
+                    )}
+                    {myCodeError && (
+                      <p role="alert" className="text-[11px] font-medium text-[var(--accent-rose)]">
+                        {myCodeError}
+                      </p>
+                    )}
+                    {!myCompareCode ? (
+                      <button
+                        type="button"
+                        onClick={handleGenerateMyCode}
+                        className="w-full rounded-xl px-4 py-2 text-xs font-semibold"
+                        style={{
+                          backgroundColor: "var(--accent-plum)",
+                          color: "var(--accent-plum-contrast)",
+                        }}
+                      >
+                        Generate My Compare Code
+                      </button>
+                    ) : (
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          readOnly
+                          aria-label="Your summary compare code"
+                          value={myCompareCode}
+                          className="w-full rounded-lg border bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--ink-primary)]"
+                          style={{ borderColor: "var(--border-strong)" }}
+                        />
+                        <button
+                          type="button"
+                          onClick={handleCopyMyCode}
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+                          style={{
+                            backgroundColor: "var(--accent-plum)",
+                            color: "var(--accent-plum-contrast)",
+                          }}
+                        >
+                          {copiedCode ? <Check size={14} /> : <Copy size={14} />}
+                          {copiedCode ? "Copied Compare Code" : "Copy Compare Code"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div className="flex gap-2">
                   <input
                     type="text"
                     readOnly
-                    value={typeof window !== "undefined" ? `${window.location.origin}/couples` : "https://truth-desire.web.app/couples"}
+                    aria-label="Couples page link"
+                    value={typeof window !== "undefined" ? `${window.location.origin}/couples` : `${brandConfig.domain}/couples`}
                     className="w-full rounded-xl border bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--ink-primary)]"
                   />
                   <button
                     type="button"
                     onClick={handleCopyInvite}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-[var(--accent-plum-contrast)]"
-                    style={{ backgroundColor: "var(--accent-plum)" }}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+                    style={{ borderColor: "var(--border-strong)" }}
                   >
                     {copiedLink ? <Check size={14} /> : <Copy size={14} />}
-                    {copiedLink ? "Copied!" : "Copy"}
+                    {copiedLink ? "Copied!" : "Copy Link"}
                   </button>
                 </div>
               </div>
 
               {/* Option B: Paste Partner Code */}
               <div className="rounded-2xl border bg-[var(--bg-canvas)] p-6" style={{ borderColor: "var(--border-hairline)" }}>
-                <div className="flex items-center gap-2 text-rose-400">
+                <div className="flex items-center gap-2 text-[var(--accent-rose)]">
                   <Sparkles size={18} />
-                  <h3 className="font-semibold text-sm">Step 2: Compare Export / Code</h3>
+                  <h3 className="font-semibold text-sm">Step 2: Paste Partner Compare Code</h3>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                  Paste your partner&apos;s exported results JSON or invitation token to instantly calculate alignment:
+                  Paste your partner&apos;s offline <code>SF1</code> compare code to calculate alignment locally in your browser:
                 </p>
                 <div className="mt-4 space-y-2">
                   <input
                     type="text"
-                    placeholder="Paste partner token or result code..."
+                    aria-label="Partner compare code"
+                    placeholder="Paste SF1 compare code..."
                     value={partnerCodeInput}
                     onChange={(e) => setPartnerCodeInput(e.target.value)}
                     className="w-full rounded-xl border bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--ink-primary)]"
@@ -633,15 +798,31 @@ export function CompareClient({ initialSubmissions }: { initialSubmissions?: Sav
                   <button
                     type="button"
                     onClick={handleParsePartnerCode}
-                    className="w-full rounded-xl border border-rose-500/40 bg-rose-500/10 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+                    className="w-full rounded-xl border py-2 text-xs font-semibold transition-colors"
+                    style={{
+                      borderColor: "var(--accent-rose)",
+                      backgroundColor:
+                        "color-mix(in srgb, var(--accent-rose-fill) 14%, transparent)",
+                      color: "var(--accent-rose)",
+                    }}
                   >
                     Calculate Mutual Match
                   </button>
                   {partnerComparisonResult && (
-                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300">
-                      {partnerComparisonResult}
+                    <div
+                      className="rounded-xl border p-3 text-xs"
+                      style={{
+                        borderColor: "var(--accent-sage)",
+                        backgroundColor:
+                          "color-mix(in srgb, var(--accent-sage) 12%, var(--bg-elevated))",
+                        color: "var(--ink-primary)",
+                      }}
+                    >
+                      <p className="font-medium text-[var(--accent-sage)]">
+                        {partnerComparisonResult}
+                      </p>
                       {partnerCompare && (
-                        <ul className="mt-2 space-y-1">
+                        <ul className="mt-2 space-y-1 text-[var(--ink-secondary)]">
                           {partnerCompare.complements.map((line) => <li key={line}>{line}</li>)}
                           {partnerCompare.friction.map((line) => <li key={line}>{line}</li>)}
                         </ul>
@@ -652,6 +833,13 @@ export function CompareClient({ initialSubmissions }: { initialSubmissions?: Sav
               </div>
             </div>
           </div>
+
+          {partnerMap && (
+            <RelationshipMapView
+              map={partnerMap}
+              heading="Your Partner Relationship Map"
+            />
+          )}
         </div>
       )}
     </div>

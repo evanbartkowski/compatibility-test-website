@@ -1,6 +1,6 @@
-# Running and deploying Truth Desire
+# Running and deploying SoulFlame
 
-The supported application runs as a Next.js Node server with one writer and a persistent private data volume. Firebase Auth is optional. Private result storage uses the server repository in `src/lib/server/store.ts`; it is **not a Firestore result-storage adapter**.
+The supported application runs as a Next.js Node server with a persistent private data repository (Firebase project: `truth-desire`). Firebase Auth is optional. Private result storage uses the pluggable persistence adapter in `src/lib/server/store-adapter.ts` (`BETWEEN_US_STORAGE_BACKEND=file` by default for single-writer Node deployments, or `BETWEEN_US_STORAGE_BACKEND=firestore` when server credentials and a provisioned Firestore database are configured).
 
 ## Local development
 

@@ -24,6 +24,7 @@ import { useOptionalAuth } from "@/components/auth/AuthProvider";
 import { PopulationComparison } from "@/components/compare/PopulationComparison";
 import { areHistoryResultsComparable } from "@/lib/assessment/definition";
 import { AssessmentArtwork } from "@/components/assessment/AssessmentArtwork";
+import { SoulFlameProfileCard } from "./SoulFlameProfileCard";
 const Radar = dynamic(
   () =>
     import("@/components/charts/PreferenceRadarChart").then(
@@ -219,28 +220,38 @@ export function ProfileDashboard({
           : <Link href="/settings" className="text-link">Privacy settings</Link>}
       </section>}
       {!ready && !submissions.length ? <p role="status" className="py-8 text-[var(--ink-primary)]">Loading your saved results…</p> : !submissions.length ? (
-        <section className="profile-empty">
-          <div className="profile-empty-orbits" aria-hidden="true">
-            <Fingerprint size={52} />
-          </div>
-          <div>
-            <span className="muted-label">
-              A profile starts with one honest answer.
-            </span>
-            <h2 className="font-display">Get to know your patterns.</h2>
-            <p>
-              Explore your attachment tendencies, affection preferences,
-              personality, and values. Your first result will appear here, with
-              measured category scores and the answers that shaped them.
-            </p>
-            <Link
-              href="/assess/attachment-style-discovery?mode=complete"
-              className="button button-primary"
-            >
-              Start with attachment tendencies
-            </Link>
-          </div>
-        </section>
+        <div className="space-y-8">
+          <section className="profile-empty">
+            <div className="profile-empty-orbits" aria-hidden="true">
+              <Fingerprint size={52} />
+            </div>
+            <div>
+              <span className="muted-label">
+                A profile starts with one honest answer.
+              </span>
+              <h2 className="font-display">Get to know your patterns.</h2>
+              <p>
+                Explore your attachment tendencies, affection preferences,
+                personality, and values. Your first result will appear here, with
+                measured category scores and the answers that shaped them.
+              </p>
+              <Link
+                href="/assess/attachment-style-discovery?mode=complete"
+                className="button button-primary"
+              >
+                Start with attachment tendencies
+              </Link>
+            </div>
+          </section>
+          <details className="rounded-3xl border p-5" style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-hairline)" }}>
+            <summary className="cursor-pointer font-display text-lg font-semibold text-[var(--ink-primary)]">
+              Preview an illustrative SoulFlame Profile &amp; 12-Part Breakdown
+            </summary>
+            <div className="mt-5">
+              <SoulFlameProfileCard results={[]} showIllustrativeWhenEmpty />
+            </div>
+          </details>
+        </div>
       ) : sharing ? (
         <div className="profile-sharing-layout">
           <section className="comparison-panel">
@@ -475,7 +486,12 @@ export function ProfileDashboard({
           </aside>
         </div>
       ) : (
-        <div className="profile-layout">
+        <>
+          <SoulFlameProfileCard
+            results={submissions.map((s) => s.result)}
+            showIllustrativeWhenEmpty={false}
+          />
+          <div className="profile-layout">
           <aside className="profile-sidebar">
             <div className="profile-library-progress">
               <span>
@@ -677,6 +693,7 @@ export function ProfileDashboard({
             )}
           </div>
         </div>
+        </>
       )}
       {!sharing && <PopulationComparison compact />}
     </div>

@@ -6,6 +6,8 @@ import {
   type PDFPage,
 } from "pdf-lib";
 import { brandConfig } from "@/config/brand";
+import { getCategoryTheme } from "@/lib/assessment/category-themes";
+import { buildPersonalizedAnalysis } from "@/lib/assessment/personalized-analysis";
 import type {
   CompatibilityReport,
   ScoredAssessmentResult,
@@ -53,9 +55,22 @@ class PdfWriter {
   private serif!: PDFFont;
   private sans!: PDFFont;
   private sansBold!: PDFFont;
+  private primaryRgb: [number, number, number];
+  private secondaryRgb: [number, number, number];
+  private categoryLabel: string;
 
-  constructor(doc: PDFDocument) {
+  constructor(
+    doc: PDFDocument,
+    theme?: {
+      primaryRgb?: [number, number, number];
+      secondaryRgb?: [number, number, number];
+      categoryLabel?: string;
+    },
+  ) {
     this.doc = doc;
+    this.primaryRgb = theme?.primaryRgb ?? [0.46, 0.26, 0.82];
+    this.secondaryRgb = theme?.secondaryRgb ?? [0.85, 0.17, 0.45];
+    this.categoryLabel = theme?.categoryLabel ?? "Private Self-Discovery";
   }
 
   async init() {
@@ -67,32 +82,97 @@ class PdfWriter {
 
   addPage() {
     this.page = this.doc.addPage([612, 792]);
-    this.y = 722;
+    this.y = 716;
+    // Deep obsidian SoulFlame branded header bar
     this.page.drawRectangle({
       x: 0,
-      y: 750,
+      y: 746,
       width: 612,
-      height: 42,
-      color: rgb(0.05, 0.04, 0.08),
+      height: 46,
+      color: rgb(0.05, 0.04, 0.09),
     });
-    this.page.drawText(
-      sanitizeWinAnsi(
-        `${brandConfig.name} - Private Relationship & Self-Discovery`,
-      ),
-      {
-        x: 52,
-        y: 764,
-        size: 8.5,
-        font: this.sans,
-        color: rgb(0.8, 0.73, 0.96),
-      },
+    // Signature 3-segment violet / rose / cyan trim band
+    this.page.drawRectangle({
+      x: 0,
+      y: 743,
+      width: 215,
+      height: 3,
+      color: rgb(0.66, 0.33, 0.97),
+    });
+    this.page.drawRectangle({
+      x: 215,
+      y: 743,
+      width: 215,
+      height: 3,
+      color: rgb(0.96, 0.25, 0.44),
+    });
+    this.page.drawRectangle({
+      x: 430,
+      y: 743,
+      width: 182,
+      height: 3,
+      color: rgb(0.13, 0.83, 0.93),
+    });
+    this.page.drawText(sanitizeWinAnsi(brandConfig.name.toUpperCase()), {
+      x: 52,
+      y: 764,
+      size: 10.5,
+      font: this.sansBold,
+      color: rgb(0.95, 0.93, 1),
+    });
+    const subtitle = sanitizeWinAnsi(
+      `${this.categoryLabel}  |  Private Report`,
     );
-    this.page.drawLine({
-      start: { x: 52, y: 756 },
-      end: { x: 560, y: 756 },
-      thickness: 0.6,
-      color: rgb(0.81, 0.79, 0.87),
+    this.page.drawText(subtitle, {
+      x: 560 - this.sans.widthOfTextAtSize(subtitle, 8.5),
+      y: 765,
+      size: 8.5,
+      font: this.sans,
+      color: rgb(0.76, 0.72, 0.88),
     });
+  }
+
+  drawCalloutCard(title: string, body: string) {
+    const bodyLines = wrapText(body, this.sans, 9.5, 482);
+    const height = 28 + bodyLines.length * 13.5 + 10;
+    this.ensureSpace(height + 12);
+    const top = this.y;
+    const bottom = top - height;
+    this.page.drawRectangle({
+      x: 52,
+      y: bottom,
+      width: 508,
+      height,
+      color: rgb(0.96, 0.95, 0.99),
+      borderColor: rgb(0.86, 0.83, 0.93),
+      borderWidth: 0.6,
+    });
+    this.page.drawRectangle({
+      x: 52,
+      y: bottom,
+      width: 3.5,
+      height,
+      color: rgb(...this.primaryRgb),
+    });
+    this.page.drawText(sanitizeWinAnsi(title), {
+      x: 66,
+      y: top - 18,
+      size: 10.5,
+      font: this.sansBold,
+      color: rgb(...this.primaryRgb),
+    });
+    let lineY = top - 34;
+    for (const line of bodyLines) {
+      this.page.drawText(line, {
+        x: 66,
+        y: lineY,
+        size: 9.5,
+        font: this.sans,
+        color: rgb(0.18, 0.15, 0.22),
+      });
+      lineY -= 13.5;
+    }
+    this.y = bottom - 14;
   }
 
   ensureSpace(heightNeeded: number) {
@@ -124,7 +204,7 @@ class PdfWriter {
       y: this.y,
       size: 12,
       font: this.sansBold,
-      color: rgb(0.44, 0.25, 0.78),
+      color: rgb(...this.primaryRgb),
     });
     this.y -= 18;
   }
@@ -182,7 +262,7 @@ class PdfWriter {
         y: this.y,
         width: Math.max(4, Math.min(508, (pct / 100) * 508)),
         height: 5,
-        color: rgb(0.44, 0.25, 0.78),
+        color: pct >= 70 ? rgb(...this.secondaryRgb) : rgb(...this.primaryRgb),
       });
     }
     this.y -= 15;
@@ -224,7 +304,12 @@ export async function generateResultPdf(
   options?: { includeQaSummary?: boolean },
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  const writer = new PdfWriter(doc);
+  const catTheme = getCategoryTheme(result.assessmentCategory);
+  const writer = new PdfWriter(doc, {
+    primaryRgb: catTheme.pdfRgbPrimary,
+    secondaryRgb: catTheme.pdfRgbSecondary,
+    categoryLabel: catTheme.label,
+  });
   await writer.init();
 
   writer.drawHeading(`${result.assessmentTitle} - Personal Report`, 22);
@@ -233,7 +318,18 @@ export async function generateResultPdf(
     9.5,
     true,
   );
-  writer.drawParagraph(result.profile.summaryParagraph, 10.5);
+  writer.drawCalloutCard(
+    `Your Archetype: ${result.profile.archetypeName}`,
+    result.profile.summaryParagraph,
+  );
+
+  const personalized = buildPersonalizedAnalysis(result);
+  if (personalized.subDimensions.length > 0) {
+    writer.drawCalloutCard(
+      "Personalized Pattern & Recommendation",
+      `${personalized.strongestPattern.text} ${personalized.interestingContrast.text} Recommendation: ${personalized.personalRecommendation}`,
+    );
+  }
 
   if (result.whatYouAreInto) {
     writer.drawSubheading(
@@ -370,16 +466,27 @@ export async function generateCompatibilityPdf(
   report: CompatibilityReport,
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  const writer = new PdfWriter(doc);
+  const catTheme = getCategoryTheme("compatibility");
+  const writer = new PdfWriter(doc, {
+    primaryRgb: catTheme.pdfRgbPrimary,
+    secondaryRgb: catTheme.pdfRgbSecondary,
+    categoryLabel: "Couples Compatibility",
+  });
   await writer.init();
 
   writer.drawHeading(`${report.assessmentTitle} - Couples Compatibility`, 22);
-  writer.drawParagraph(
-    `Overall Compatibility: ${report.overallScore}/100 (${report.label}) | Coverage ${report.coveragePercent}% | Generated ${report.createdAt.slice(0, 10)}`,
-    10,
-    true,
+  writer.drawCalloutCard(
+    `Overall Alignment: ${report.overallScore}/100 (${report.label})`,
+    `Measured across ${report.bothAnsweredCount} of ${report.totalEligibleCount} matched pairs (${report.coveragePercent}% coverage) on ${report.createdAt.slice(0, 10)}. ${report.disclaimer}`,
   );
-  writer.drawParagraph(report.disclaimer, 9.5, true);
+  if (report.fundamentalIncompatibilities?.length) {
+    writer.drawCalloutCard(
+      "Important Watchpoints Kept Visible",
+      report.fundamentalIncompatibilities
+        .map((f) => `${f.topic}: ${f.detail}`)
+        .join(" | "),
+    );
+  }
 
   writer.drawSubheading("Dimension Alignment Breakdown");
   for (const dim of report.dimensionScores) {

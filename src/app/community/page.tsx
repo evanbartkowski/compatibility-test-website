@@ -9,10 +9,23 @@ import {
 
 export const metadata: Metadata = {
   title: `Community Trends & Desire Statistics | ${brandConfig.name}`,
-  description:
-    "Explore anonymous, aggregated desire and relationship benchmarks across thousands of SoulFlame test participants.",
+  description: `Explore anonymous, opted-in desire and relationship statistics with privacy thresholds on ${brandConfig.name}.`,
   alternates: {
-    canonical: "https://truth-desire.web.app/community",
+    canonical: `${brandConfig.domain}/community`,
+  },
+  openGraph: {
+    title: `Community Trends & Desire Statistics | ${brandConfig.name}`,
+    description: `Explore anonymous, opted-in desire and relationship statistics on ${brandConfig.name}.`,
+    url: `${brandConfig.domain}/community`,
+    siteName: brandConfig.name,
+    type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: `${brandConfig.name} — Community Insights` }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `Community Trends & Desire Statistics | ${brandConfig.name}`,
+    description: `Explore anonymous, opted-in desire and relationship statistics on ${brandConfig.name}.`,
+    images: ["/og-image.png"],
   },
 };
 

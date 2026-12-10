@@ -1,4 +1,5 @@
 import type { AssessmentAdviceProfile, AssessmentDefinition, QuestionDefinition } from "@/lib/assessment/types";
+import { deepMbtiScales } from "./candid/deep-core-personality";
 
 type Scale = {
   key: string;
@@ -20,6 +21,8 @@ const advice = (theme: string, seek: string, ask: string): AssessmentAdviceProfi
 
 function build(input: {
   slug: string;
+  version?: string;
+  idPrefix?: string;
   title: string;
   shortTitle: string;
   category: AssessmentDefinition["category"];
@@ -29,6 +32,9 @@ function build(input: {
   scales: Scale[];
   ask: string;
 }): AssessmentDefinition {
+  const version = input.version || "1.0.0";
+  const major = version.split(".")[0] || "1";
+  const idPrefix = input.idPrefix || input.slug;
   const questions: QuestionDefinition[] = [];
   let order = 0;
   for (const scale of input.scales) {
@@ -36,14 +42,14 @@ function build(input: {
       order += 1;
       const prompt = item.replace(/^!/, "");
       questions.push({
-        id: `${input.slug}-${scale.key}-${index + 1}`,
+        id: `${idPrefix}-${scale.key}-${index + 1}`,
         order,
         sectionId: scale.key,
         sectionTitle: scale.label,
         inputType: "rating_scale",
         prompt,
         partnerPrompt: prompt,
-        helperText: "Rate how true this is of you. Skip is not a button. Blank items are skipped when you continue.",
+        helperText: "Rate how closely this reflects your real reactions and habits. Blank items are skipped when you continue.",
         quickDiscovery: index < 2,
         directionality: "shared_value",
         supportsExperienceFrequency: false,
@@ -66,9 +72,9 @@ function build(input: {
     });
   }
   return {
-    id: `${input.slug}-v1`,
+    id: `${input.slug}-v${major}`,
     slug: input.slug,
-    version: "1.0.0",
+    version,
     title: input.title,
     shortTitle: input.shortTitle,
     category: input.category,
@@ -301,9 +307,11 @@ const examine = [
   "I would tell a friend to stop if they were being racist or homophobic in front of me.",
 ];
 
-export const extraAssessments: AssessmentDefinition[] = [
+export const legacyExtraAssessments: AssessmentDefinition[] = [
   build({
     slug: "myers-briggs-type-test",
+    version: "1.0.0",
+    idPrefix: "myers-briggs-type-test",
     title: "The Personality Type Test",
     shortTitle: "The Personality Type Test",
     category: "personality",
@@ -314,6 +322,25 @@ export const extraAssessments: AssessmentDefinition[] = [
       { key: "intuition", label: "Intuition", description: "High means N. Low means S.", items: intuition },
       { key: "thinking", label: "Thinking", description: "High means T. Low means F.", items: thinking },
       { key: "judging", label: "Judging", description: "High means J. Low means P.", items: judging },
+    ],
+  }),
+];
+
+export const extraAssessments: AssessmentDefinition[] = [
+  build({
+    slug: "myers-briggs-type-test",
+    version: "2.0.0",
+    idPrefix: "myers-briggs-v2",
+    title: "The Personality Type Test",
+    shortTitle: "The Personality Type Test",
+    category: "personality",
+    hook: "Explore how your social energy, pattern thinking, decision trade offs, and relationship with uncertainty actually work under everyday life and pressure.",
+    ask: "Which side feels like you when you are tired or under pressure, not just on your best day?",
+    scales: [
+      { key: "extraversion", label: "Extraversion & Social Energy", description: "High leans outward and conversational (E); low leans restorative and reflective (I).", items: deepMbtiScales.extraversion },
+      { key: "intuition", label: "Intuition & Pattern Focus", description: "High leans toward patterns and possibilities (N); low leans toward concrete evidence (S).", items: deepMbtiScales.intuition },
+      { key: "thinking", label: "Thinking & Decision Style", description: "High leans toward analytical fairness (T); low leans toward relational harmony and empathy (F).", items: deepMbtiScales.thinking },
+      { key: "judging", label: "Structure & Uncertainty Style", description: "High leans toward closure and planning (J); low leans toward flexibility and open options (P).", items: deepMbtiScales.judging },
     ],
   }),
   build({

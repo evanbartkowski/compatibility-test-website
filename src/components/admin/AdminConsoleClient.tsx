@@ -21,15 +21,20 @@ import type {
   AuditEventRecord,
   ScoredAssessmentResult,
 } from "@/lib/assessment/types";
-import type { EmailTemplateConfig } from "@/lib/server/store";
+import type {
+  EmailTemplateConfig,
+  FunnelAssessmentCounters,
+} from "@/lib/server/store";
 import { cn, formatShortDate } from "@/lib/utils";
 
 interface TelemetrySummary {
+  storageBackend?: "file" | "firestore";
   totalSubmissions: number;
   totalInvitations: number;
   totalCompatibilities: number;
   totalEmailDeliveries: number;
   byAssessment: Record<string, { total: number; optedIn: number }>;
+  funnelMetrics?: Record<string, FunnelAssessmentCounters>;
   recentAuditEvents: AuditEventRecord[];
 }
 
@@ -366,6 +371,53 @@ export function AdminConsoleClient({
                     </p>
                   </div>
                 ))}
+              </div>
+
+              <div className="rounded-3xl border bg-[var(--bg-elevated)] p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-2xl text-[var(--ink-primary)]">
+                      Cookieless Completion &amp; Sharing Funnel (Zero-PII)
+                    </h2>
+                    <p className="mt-1 text-xs text-[var(--ink-secondary)]">
+                      Aggregate event counters only. Never logs answers, scores, cookies, or user IDs.
+                    </p>
+                  </div>
+                  <span className="rounded-full border px-3 py-1 font-mono text-[11px] text-[var(--ink-secondary)]">
+                    Storage: {telemetry.storageBackend || "file"}
+                  </span>
+                </div>
+                <div className="mt-4 max-h-72 space-y-2 overflow-y-auto text-xs">
+                  {Object.entries(telemetry.funnelMetrics || {}).length === 0 ? (
+                    <p className="text-[var(--ink-muted)]">
+                      No funnel events recorded yet.
+                    </p>
+                  ) : (
+                    Object.entries(telemetry.funnelMetrics || {}).map(
+                      ([slug, f]) => {
+                        const rate =
+                          f.starts > 0
+                            ? Math.round((f.completions / f.starts) * 100)
+                            : 0;
+                        return (
+                          <div
+                            key={slug}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-[var(--bg-canvas)] px-3 py-2"
+                          >
+                            <span className="font-medium text-[var(--ink-primary)]">
+                              {slug}
+                            </span>
+                            <span className="font-mono-tabular text-[var(--ink-secondary)]">
+                              {f.views} views · {f.starts} starts ·{" "}
+                              {f.completions} completed ({rate}%) ·{" "}
+                              {f.shareExports} cards · {f.compareCodes} codes
+                            </span>
+                          </div>
+                        );
+                      },
+                    )
+                  )}
+                </div>
               </div>
 
               <div className="grid gap-6 lg:grid-cols-2">

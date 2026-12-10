@@ -1,20 +1,23 @@
 import type { MetadataRoute } from "next";
+import { brandConfig } from "@/config/brand";
 import { builtInAssessments } from "@/data/assessments/catalog";
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://truth-desire.web.app";
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || brandConfig.domain;
 
 const TOP_VIRAL_SLUGS = new Set([
   "bdsm-power-dynamics-test",
-  "kink-curiosity-catalog",
-  "relationship-readiness-core",
+  "sexual-interests-curiosity-map",
+  "toys-tools-gear-preferences",
+  "attachment-style-discovery",
+  "love-affection-preferences",
+  "long-term-dynamic-vision",
+  "relationship-dealbreakers-boundaries",
   "big-five-personality-profile",
   "emotional-availability-reflection",
-  "communication-language-profile",
-  "desire-reality-map",
-  "attachment-style-discovery",
-  "relationship-dealbreakers-boundaries",
-  "sexual-interests-curiosity-map",
+  "myers-briggs-type-test",
+  "gay-lgbt-attraction-test",
   "bias-self-check",
+  "spicy-would-you-rather",
 ]);
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -23,8 +26,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE_URL}/`, lastModified: now, changeFrequency: "daily", priority: 1.0 },
     { url: `${BASE_URL}/explore`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
     { url: `${BASE_URL}/standards`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: `${BASE_URL}/compare`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE_URL}/couples`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${BASE_URL}/assessments`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
     { url: `${BASE_URL}/community`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { url: `${BASE_URL}/privacy`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: `${BASE_URL}/terms`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },

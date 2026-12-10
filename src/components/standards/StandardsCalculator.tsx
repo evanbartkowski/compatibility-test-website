@@ -2,7 +2,15 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { defaultFilters, estimate, inchesLabel, type Filters } from "./standards-model";
+import { AssessmentArtwork } from "@/components/assessment/AssessmentArtwork";
+import {
+  analyzeFilterImpacts,
+  defaultFilters,
+  estimate,
+  inchesLabel,
+  unrestrictedFilters,
+  type Filters,
+} from "./standards-model";
 
 export function StandardsCalculator() {
   const [filters, setFilters] = useState<Filters>(defaultFilters);
@@ -10,19 +18,48 @@ export function StandardsCalculator() {
   const set = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     setFilters((current) => ({ ...current, [key]: value }));
   const result = useMemo(() => estimate(filters), [filters]);
+  const filterImpacts = useMemo(() => analyzeFilterImpacts(filters), [filters]);
+  const tightestFilter = filterImpacts[0] ?? null;
   const lit = Math.max(1, Math.round(180 * Math.min(result.share, 1)));
   const shown = formatPercent(result.share);
 
   return (
     <div className="standards-screen">
       <header className="standards-heading">
-        <p className="standards-kicker">The Delusional Standards Test</p>
-        <h1>How rare is the person you are filtering for?</h1>
+        <div className="flex items-center gap-4">
+          <div className="hidden sm:flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1">
+            <AssessmentArtwork slug="population-standards" category="romance" variant="thumb" className="h-14 w-14" />
+          </div>
+          <div>
+            <p className="standards-kicker">The Delusional Standards Test</p>
+            <h1>How rare is the person you are filtering for?</h1>
+          </div>
+        </div>
       </header>
       <aside className="standards-panel" aria-label="Your filters">
-        <div className="standards-toggle" role="group" aria-label="Looking for">
-          <button type="button" data-on={filters.gender === "women"} onClick={() => set("gender", "women")}>Women</button>
-          <button type="button" data-on={filters.gender === "men"} onClick={() => set("gender", "men")}>Men</button>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="standards-toggle" role="group" aria-label="Looking for">
+            <button type="button" data-on={filters.gender === "women"} onClick={() => set("gender", "women")}>Women</button>
+            <button type="button" data-on={filters.gender === "men"} onClick={() => set("gender", "men")}>Men</button>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setFilters({ ...defaultFilters, gender: filters.gender })}
+              className="rounded-full border px-3 py-1 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+              style={{ borderColor: "var(--border-hairline)" }}
+            >
+              Reset defaults
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilters(unrestrictedFilters(filters.gender))}
+              className="rounded-full border px-3 py-1 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+              style={{ borderColor: "var(--border-hairline)" }}
+            >
+              Clear all
+            </button>
+          </div>
         </div>
         <DualRange label="Age" min={18} max={80} lo={filters.ageMin} hi={filters.ageMax} format={(n) => String(n)} onChange={(lo, hi) => setFilters((f) => ({ ...f, ageMin: lo, ageMax: hi }))} />
         <DualRange label="Height" min={58} max={80} lo={filters.heightMin} hi={filters.heightMax} format={inchesLabel} onChange={(lo, hi) => setFilters((f) => ({ ...f, heightMin: lo, heightMax: hi }))} />
@@ -69,6 +106,137 @@ export function StandardsCalculator() {
         <div className="standards-dots" aria-hidden="true">
           {Array.from({ length: 180 }, (_, i) => <span key={i} data-on={i < lit} />)}
         </div>
+
+        {/* Individual Filter Impact & 1-Click Adjustable Preferences */}
+        <section
+          aria-label="Individual filter impact"
+          className="mt-6 rounded-2xl border p-4 sm:p-5 text-left"
+          style={{
+            backgroundColor: "var(--bg-elevated)",
+            borderColor: "var(--border-hairline)",
+          }}
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-plum)]">
+                Individual Filter Impact
+              </p>
+              <h2 className="mt-0.5 font-display text-xl text-[var(--ink-primary)]">
+                Which preferences narrow your pool most
+              </h2>
+            </div>
+            <span className="font-mono-tabular text-xs text-[var(--ink-muted)]">
+              {filterImpacts.length} active filter{filterImpacts.length === 1 ? "" : "s"}
+            </span>
+          </div>
+
+          {tightestFilter ? (
+            <>
+              <p
+                className="mt-3 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink-primary)]"
+                style={{
+                  backgroundColor: "var(--bg-subtle)",
+                  borderColor: "var(--border-strong)",
+                }}
+              >
+                <strong>Tightest filter: {tightestFilter.label}</strong> (
+                {formatPercent(tightestFilter.share)} of the pool qualifies, cutting{" "}
+                {tightestFilter.cutPercent}% on its own).{" "}
+                {tightestFilter.relaxMultiplier > 1.05
+                  ? `Relaxing ${tightestFilter.label.toLowerCase()} widens your estimated pool by ${tightestFilter.relaxMultiplier.toFixed(1)}x.`
+                  : "Adjusting this range will open the widest share of candidates."}
+              </p>
+
+              <ul className="mt-4 space-y-2.5">
+                {filterImpacts.map((item) => {
+                  const pct = Math.max(1, Math.min(100, Math.round(item.share * 100)));
+                  return (
+                    <li
+                      key={item.id}
+                      className="rounded-xl border p-3 text-xs"
+                      style={{
+                        backgroundColor: "var(--bg-canvas)",
+                        borderColor: "var(--border-hairline)",
+                      }}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-[var(--ink-primary)]">
+                          {item.label}
+                        </span>
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-mono-tabular text-[var(--ink-secondary)]">
+                            {formatPercent(item.share)} match
+                            {item.relaxMultiplier > 1.05
+                              ? ` · ${item.relaxMultiplier.toFixed(1)}x if relaxed`
+                              : ""}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setFilters(item.relaxedFilters)}
+                            className="rounded-full border px-2.5 py-1 text-[11px] font-medium text-[var(--accent-plum)] hover:bg-[var(--bg-subtle)]"
+                            style={{ borderColor: "var(--border-strong)" }}
+                          >
+                            Relax
+                          </button>
+                        </div>
+                      </div>
+                      <div
+                        className="mt-2 h-1.5 w-full overflow-hidden rounded-full"
+                        style={{ backgroundColor: "var(--bg-subtle)" }}
+                      >
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${pct}%`,
+                            backgroundColor:
+                              item.share < 0.25
+                                ? "var(--accent-rose)"
+                                : item.share < 0.55
+                                  ? "var(--accent-gold)"
+                                  : "var(--accent-plum)",
+                          }}
+                        />
+                      </div>
+                      <p className="mt-1.5 text-[11px] text-[var(--ink-muted)]">
+                        {item.note}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : (
+            <p className="mt-3 text-xs text-[var(--ink-secondary)]">
+              No restrictive filters are active right now. Adjust any slider or dropdown to see how each preference shifts your estimated dating pool.
+            </p>
+          )}
+        </section>
+
+        {/* Population Data Limitations */}
+        <section
+          aria-label="Population data and limitations"
+          className="mt-4 rounded-2xl border p-4 text-left text-xs leading-relaxed"
+          style={{
+            backgroundColor: "var(--bg-subtle)",
+            borderColor: "var(--border-hairline)",
+          }}
+        >
+          <p className="font-semibold text-[var(--ink-primary)]">
+            Published population data &amp; model limitations
+          </p>
+          <ul className="mt-2 space-y-1.5 text-[var(--ink-secondary)]">
+            <li>
+              • <strong>Data sources:</strong> Built from published U.S. adult survey distributions (U.S. Census/ACS, CDC/NCHS, NHANES, Pew Research, Gallup, NSDUH) — distinct from SoulFlame participant statistics.
+            </li>
+            <li>
+              • <strong>Independence limitation:</strong> While age conditions marriage, income, parenthood, employment, and degrees (and ethnicity conditions hair/eyes), remaining filters are multiplied independently. Correlated traits (such as income, degree, and urban area) make long wishlists look rarer than real-world dating pools.
+            </li>
+            <li>
+              • <strong>What it cannot measure:</strong> Mutual attraction, emotional maturity, shared values, and local city concentration are outside census data.
+            </li>
+          </ul>
+        </section>
+
         <details className="standards-breakdown">
         <summary>How this estimate is calculated</summary>
         <ul className="standards-factors">

@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import { brandConfig } from "@/config/brand";
 export const metadata: Metadata = {
   title: `Privacy & How Your Information Is Protected | ${brandConfig.name}`,
-  description:
-    "Understand private results, optional statistics, sharing and deletion on SoulFlame.",
+  description: `Understand private results, optional statistics, sharing, and deletion on ${brandConfig.name}.`,
+  alternates: {
+    canonical: `${brandConfig.domain}/privacy`,
+  },
 };
 export default function PrivacyPage() {
   return (
@@ -72,6 +74,12 @@ export default function PrivacyPage() {
             can revoke it from My profile. Deleting a source result invalidates
             dependent comparisons and shared profiles.
           </p>
+          <p>
+            Offline compare codes (<code>SF1</code>) encode only your summary
+            category or role percentages when you explicitly choose to generate
+            one. Raw answers, notes, and result IDs are never included inside a
+            compare code.
+          </p>
         </section>
         <section>
           <h2>Downloads and email</h2>
@@ -104,6 +112,44 @@ export default function PrivacyPage() {
           <Link href="/settings" className="button button-primary mt-5">
             Open privacy settings
           </Link>
+        </section>
+        <section>
+          <h2>Cookieless product metrics &amp; privacy contact</h2>
+          <p>
+            To spot broken pages and reduce quiz drop-off, the server records
+            anonymous aggregate counts of views, starts, page advances,
+            completions, and card exports per assessment slug. These counters
+            never store answers, scores, cookies, IP addresses, or account
+            identifiers.
+          </p>
+          <p>
+            {brandConfig.supportEmail ? (
+              <>
+                For data access, correction, erasure, or privacy inquiries,
+                contact{" "}
+                <a
+                  href={`mailto:${brandConfig.supportEmail}`}
+                  className="underline underline-offset-4 text-[var(--accent-plum)]"
+                >
+                  {brandConfig.supportEmail}
+                </a>
+                .
+              </>
+            ) : (
+              <>
+                You can export or delete your saved records directly at any time
+                from{" "}
+                <Link
+                  href="/settings"
+                  className="underline underline-offset-4 text-[var(--accent-plum)]"
+                >
+                  Account &amp; Privacy Settings
+                </Link>
+                . Configure <code>NEXT_PUBLIC_SUPPORT_EMAIL</code> before broad
+                public launch to publish a direct privacy contact route here.
+              </>
+            )}
+          </p>
         </section>
       </div>
     </article>

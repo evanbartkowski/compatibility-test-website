@@ -2,7 +2,13 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { brandConfig } from "@/config/brand";
 
-export const metadata: Metadata = { title: "Terms of use", description: "Adult access, result limitations, respectful use, and sharing choices." };
+export const metadata: Metadata = {
+  title: `Terms of Use | ${brandConfig.name}`,
+  description: "Adult access, result limitations, respectful use, and sharing choices.",
+  alternates: {
+    canonical: `${brandConfig.domain}/terms`,
+  },
+};
 
 export default function TermsPage() {
   return <article className="site-shell py-12 sm:py-16 max-w-3xl">

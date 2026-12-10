@@ -28,7 +28,9 @@ import type {
   CompatibilityReport,
 } from "@/lib/assessment/types";
 import { cn, formatShortDate } from "@/lib/utils";
+import { buildRelationshipMapFromReport } from "@/lib/assessment/relationship-map";
 import { PairAdviceGuide } from "./PairAdviceGuide";
+import { RelationshipMapView } from "./RelationshipMapView";
 
 function PairItemGroup({
   title,
@@ -331,6 +333,107 @@ export function CompatibilityDashboard({
           )}
         </div>
       </div>
+
+      {/* Fundamental Incompatibilities & Willingness Transparency (Never Hidden Behind High Averages) */}
+      {((report.fundamentalIncompatibilities &&
+        report.fundamentalIncompatibilities.length > 0) ||
+        (report.enthusiasmSummary &&
+          report.enthusiasmSummary.supportiveWillingnessCount > 0)) && (
+        <div className="mt-6 space-y-4">
+          {report.fundamentalIncompatibilities &&
+            report.fundamentalIncompatibilities.length > 0 && (
+              <section
+                aria-label="Fundamental incompatibilities and watchpoints"
+                className="rounded-3xl border p-6"
+                style={{
+                  backgroundColor:
+                    "color-mix(in srgb, var(--accent-rose) 9%, var(--bg-elevated))",
+                  borderColor: "var(--accent-rose)",
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="inline-flex items-center gap-2 font-display text-2xl text-[var(--ink-primary)]">
+                    <ShieldAlert
+                      className="h-5 w-5 text-[var(--accent-rose)]"
+                      aria-hidden="true"
+                    />
+                    Fundamental Incompatibilities Kept Visible
+                  </h2>
+                  <span className="rounded-full border px-3 py-0.5 font-mono-tabular text-xs font-semibold text-[var(--ink-primary)]" style={{ borderColor: "var(--accent-rose)" }}>
+                    {report.fundamentalIncompatibilities.length} critical item
+                    {report.fundamentalIncompatibilities.length === 1 ? "" : "s"}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                  A high overall average should never hide a firm boundary conflict or an essential mismatch. Talk through these directly before assuming overall alignment covers them.
+                </p>
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {report.fundamentalIncompatibilities.map((item) => (
+                    <li
+                      key={item.questionId}
+                      className="rounded-2xl border p-4 text-xs"
+                      style={{
+                        backgroundColor: "var(--bg-elevated)",
+                        borderColor: "var(--border-hairline)",
+                      }}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-[var(--ink-primary)]">
+                          {item.topic}
+                        </span>
+                        <span className="rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--accent-rose)]" style={{ borderColor: "var(--accent-rose)" }}>
+                          {item.severity === "boundary_conflict"
+                            ? "Firm boundary"
+                            : "Essential mismatch"}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 leading-relaxed text-[var(--ink-secondary)]">
+                        {item.detail}
+                      </p>
+                      <span className="mt-2 inline-block text-[11px] text-[var(--ink-muted)]">
+                        {item.category}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+          {report.enthusiasmSummary &&
+            report.enthusiasmSummary.supportiveWillingnessCount > 0 && (
+              <div
+                className="rounded-2xl border px-5 py-4 text-xs leading-relaxed"
+                style={{
+                  backgroundColor: "var(--bg-subtle)",
+                  borderColor: "var(--border-strong)",
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold text-[var(--ink-primary)]">
+                    Mutual Enthusiasm vs. Supportive Willingness
+                  </p>
+                  <span className="font-mono-tabular text-[11px] text-[var(--ink-secondary)]">
+                    {report.enthusiasmSummary.mutualEnthusiasmCount} mutual eager ·{" "}
+                    {report.enthusiasmSummary.supportiveWillingnessCount} willing to accommodate
+                  </span>
+                </div>
+                <p className="mt-1 text-[var(--ink-secondary)]">
+                  {report.enthusiasmSummary.note}
+                </p>
+              </div>
+            )}
+        </div>
+      )}
+
+      {/* Signature Comprehensive Relationship Map */}
+      {report.bothAnsweredCount > 0 && (
+        <div className="mt-8">
+          <RelationshipMapView
+            map={buildRelationshipMapFromReport(report)}
+            heading="Relationship Map"
+          />
+        </div>
+      )}
 
       {report.radarOverlay.length > 0 && (
         <section
@@ -783,6 +886,54 @@ export function CompatibilityDashboard({
                 </p>
               )}
           </div>
+
+          {!mutualTopics &&
+            (report.whereYouComplement.length > 0 ||
+              report.whereYouDiffer.length > 0) && (
+              <div
+                className="mt-6 grid gap-3 border-t pt-5"
+                style={{ borderColor: "var(--border-hairline)" }}
+              >
+                {report.whereYouComplement[0] && (
+                  <div
+                    className="rounded-2xl border p-3.5 text-xs"
+                    style={{
+                      backgroundColor: "var(--bg-subtle)",
+                      borderColor: "var(--border-hairline)",
+                    }}
+                  >
+                    <p className="font-semibold uppercase tracking-[0.1em] text-[10px] text-[var(--accent-sage)]">
+                      Complementary preference
+                    </p>
+                    <p className="mt-1 font-medium text-[var(--ink-primary)]">
+                      {report.whereYouComplement[0].promptSummary}
+                    </p>
+                    <p className="mt-1 leading-relaxed text-[var(--ink-secondary)]">
+                      {report.whereYouComplement[0].explanation}
+                    </p>
+                  </div>
+                )}
+                {report.whereYouDiffer[0] && (
+                  <div
+                    className="rounded-2xl border p-3.5 text-xs"
+                    style={{
+                      backgroundColor: "var(--bg-subtle)",
+                      borderColor: "var(--border-hairline)",
+                    }}
+                  >
+                    <p className="font-semibold uppercase tracking-[0.1em] text-[10px] text-[var(--accent-rose)]">
+                      Potential friction
+                    </p>
+                    <p className="mt-1 font-medium text-[var(--ink-primary)]">
+                      {report.whereYouDiffer[0].promptSummary}
+                    </p>
+                    <p className="mt-1 leading-relaxed text-[var(--ink-secondary)]">
+                      {report.whereYouDiffer[0].explanation}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
         </section>
       </div>
 

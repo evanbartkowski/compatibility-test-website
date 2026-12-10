@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { motion } from "framer-motion";
+import React, { useId, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import type { RadarDimensionScore } from "@/lib/assessment/types";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +34,8 @@ export function PreferenceRadarChart({
   onInspectQuestion,
 }: PreferenceRadarChartProps) {
   dimensions = dimensions.filter((d) => d.answeredCount > 0);
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const reducedMotion = useReducedMotion();
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [expandedDims, setExpandedDims] = useState<Record<string, boolean>>({});
   const count = overlay ? overlay.length : dimensions.length;
@@ -156,6 +158,30 @@ export function PreferenceRadarChart({
             stacked ? "max-w-[380px]" : "max-w-[480px]",
           )}
         >
+          <defs>
+            <linearGradient id={`radar-fill-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#a855f7" stopOpacity="0.34" />
+              <stop offset="55%" stopColor="#f43f5e" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#22d3ee" stopOpacity="0.24" />
+            </linearGradient>
+            <linearGradient id={`radar-stroke-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#c084fc" />
+              <stop offset="52%" stopColor="#fb7185" />
+              <stop offset="100%" stopColor="#67e8f9" />
+            </linearGradient>
+            <linearGradient id={`radar-partner-${uid}`} x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="#818cf8" stopOpacity="0.18" />
+            </linearGradient>
+            <filter id={`radar-glow-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
           {/* Concentric rings */}
           {[25, 50, 75, 100].map((level) => (
             <polygon
@@ -189,29 +215,30 @@ export function PreferenceRadarChart({
 
           {/* Primary profile polygon */}
           <motion.polygon
-            initial={{ opacity: 0.2, scale: 0.92 }}
+            initial={reducedMotion ? false : { opacity: 0, scale: 0.25 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
             style={{ transformOrigin: `${cx}px ${cy}px` }}
             points={toPolygonPoints(primaryValues)}
-            fill="color-mix(in srgb, var(--accent-plum) 22%, transparent)"
-            stroke="var(--accent-plum)"
-            strokeWidth="2.2"
+            fill={`url(#radar-fill-${uid})`}
+            stroke={`url(#radar-stroke-${uid})`}
+            strokeWidth="2.4"
+            filter={`url(#radar-glow-${uid})`}
           />
 
           {/* Optional partner overlay polygon */}
           {partnerValues && (
             <motion.polygon
-              initial={{ opacity: 0.2, scale: 0.92 }}
+              initial={reducedMotion ? false : { opacity: 0, scale: 0.25 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{
-                duration: 0.65,
-                delay: 0.08,
+                duration: 0.78,
+                delay: 0.1,
                 ease: [0.16, 1, 0.3, 1],
               }}
               style={{ transformOrigin: `${cx}px ${cy}px` }}
               points={toPolygonPoints(partnerValues)}
-              fill="color-mix(in srgb, var(--accent-cyan) 20%, transparent)"
+              fill={`url(#radar-partner-${uid})`}
               stroke="var(--accent-cyan)"
               strokeWidth="2.2"
               strokeDasharray="5 3"
@@ -224,11 +251,41 @@ export function PreferenceRadarChart({
             const active = interactive && idx === selectedIndex;
             return (
               <g key={`v-${idx}`}>
-                <circle
+                {active && (
+                  <motion.circle
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={11}
+                    fill="none"
+                    stroke="var(--accent-cyan)"
+                    strokeWidth="1.4"
+                    initial={reducedMotion ? false : { opacity: 0.2, scale: 0.7 }}
+                    animate={
+                      reducedMotion
+                        ? { opacity: 0.65, scale: 1 }
+                        : { opacity: [0.75, 0.2, 0.75], scale: [0.9, 1.25, 0.9] }
+                    }
+                    transition={{
+                      duration: 2.2,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    style={{ transformOrigin: `${pt.x}px ${pt.y}px` }}
+                  />
+                )}
+                <motion.circle
+                  initial={reducedMotion ? false : { scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{
+                    duration: 0.38,
+                    delay: 0.25 + idx * 0.05,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  style={{ transformOrigin: `${pt.x}px ${pt.y}px` }}
                   cx={pt.x}
                   cy={pt.y}
                   r={active ? 6.5 : 4.5}
-                  fill={active ? "var(--accent-cyan)" : "var(--accent-plum)"}
+                  fill={active ? "var(--accent-cyan)" : "var(--accent-rose)"}
                   stroke="var(--bg-elevated)"
                   strokeWidth="1.8"
                   className={interactive ? "cursor-pointer transition-all" : ""}

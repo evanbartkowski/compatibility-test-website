@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
 import { AssessmentArtwork } from "@/components/assessment/AssessmentArtwork";
 import { builtInAssessments } from "@/data/assessments/catalog";
+import { getCategoryTheme } from "@/lib/assessment/category-themes";
+import { buildShareCardSvg } from "@/lib/assessment/sharing";
 
 describe("AssessmentArtwork", () => {
   it("gives repeated thumbnails independent gradient and filter targets", () => {
@@ -61,6 +63,53 @@ describe("AssessmentArtwork", () => {
     expect(svg).toBeTruthy();
     expect(svg?.getAttribute("viewBox")).toBe("0 0 360 120");
     expect(container.innerHTML).toContain("sf-art-bdsm-power-dynamics-test");
+  });
+
+  it("renders bespoke artwork for the Delusional Standards Test and distinct category themes", () => {
+    const { container } = render(
+      React.createElement(AssessmentArtwork, {
+        slug: "population-standards",
+        category: "romance",
+      }),
+    );
+    expect(container.innerHTML).toContain("std-g1");
+    expect(container.innerHTML).not.toContain("-def");
+
+    const cats = [
+      "sexuality-intimacy",
+      "romance",
+      "personality",
+      "compatibility",
+    ] as const;
+    const cssClasses = new Set(cats.map((c) => getCategoryTheme(c).cssClass));
+    expect(cssClasses.size).toBe(4);
+
+    const intimacyCard = buildShareCardSvg(
+      {
+        assessmentCategory: "sexuality-intimacy",
+        assessmentTitle: "BDSM Test",
+        archetype: { name: "Test", tagline: "Tag" },
+        dimensions: [{ key: "a", label: "A", score: 82 }],
+        assessmentVersion: "2.0",
+        scoringEngineVersion: "2.0",
+      },
+      "SoulFlame",
+      "story",
+    );
+    const personalityCard = buildShareCardSvg(
+      {
+        assessmentCategory: "personality",
+        assessmentTitle: "IQ Test",
+        archetype: { name: "Test", tagline: "Tag" },
+        dimensions: [{ key: "a", label: "A", score: 82 }],
+        assessmentVersion: "2.0",
+        scoringEngineVersion: "2.0",
+      },
+      "SoulFlame",
+      "story",
+    );
+    expect(intimacyCard).toContain("SoulFlame");
+    expect(intimacyCard).not.toEqual(personalityCard);
   });
 
   it("falls back gracefully for an unknown slug", () => {

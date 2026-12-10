@@ -90,7 +90,9 @@ describe("Expanded library measurement contracts", () => {
     expect(versionTwoAssessments.every((a) => a.version === "2.0.0")).toBe(
       true,
     );
-    expect(coreAssessments.every((a) => a.version === "6.0.0")).toBe(true);
+    expect(
+      coreAssessments.every((a) => a.version === "6.0.0" || a.version === "7.0.0"),
+    ).toBe(true);
   });
   it("rejects forged scales and unknown choices", () => {
     const a = builtInAssessments.find(

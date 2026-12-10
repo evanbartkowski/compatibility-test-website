@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, BarChart3, Info, Lock, ShieldCheck } from "lucide-react";
 import { ArchetypeDistribution } from "./ArchetypeDistribution";
 import { DistributionHistogram } from "@/components/charts/DistributionHistogram";
+import { PersonalVsCommunityChart } from "@/components/charts/PersonalVsCommunityChart";
 import type { CommunityDimensionComparison } from "@/lib/assessment/community";
 
 interface ReadinessRow {
@@ -247,7 +248,15 @@ export function CommunityInsightsClient({
 
         {!loading && Boolean(payload.dimensions?.length) && (
           <section className="mt-8">
-            <h2 className="font-display text-2xl mb-3">Category averages</h2>
+            <PersonalVsCommunityChart
+              dimensions={payload.dimensions!}
+              minimumThreshold={payload.minimumThreshold}
+              isSyntheticDemo={payload.isSyntheticDemo}
+              title="Community category averages (0–100 scale)"
+            />
+            <h2 className="font-display text-2xl mb-3">
+              Category score distributions
+            </h2>
             <p className="text-sm text-[var(--ink-muted)] leading-relaxed mb-5">
               {payload.isSyntheticDemo
                 ? "Synthetic examples, shown separately from real responses."
@@ -263,7 +272,12 @@ export function CommunityInsightsClient({
                       ? `${d.communityMean}% average`
                       : `${d.respondentCount} of ${payload.minimumThreshold} responses needed`}
                   </p>
-                  {d.available && <DistributionHistogram dimension={d} />}
+                  {d.available && (
+                    <DistributionHistogram
+                      dimension={d}
+                      isSyntheticDemo={payload.isSyntheticDemo}
+                    />
+                  )}
                   <div className="bar-track mt-3">
                     <div
                       className="bar-fill"

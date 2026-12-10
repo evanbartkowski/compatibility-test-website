@@ -76,6 +76,13 @@ const PersonalitySpectrumChart = dynamic(
     ),
   { loading: () => <div className="chart-placeholder" /> },
 );
+const PersonalVsCommunityChart = dynamic(
+  () =>
+    import("@/components/charts/PersonalVsCommunityChart").then(
+      (module) => module.PersonalVsCommunityChart,
+    ),
+  { loading: () => <div className="chart-placeholder" /> },
+);
 const PreferenceRadarChart = dynamic(
   () =>
     import("@/components/charts/PreferenceRadarChart").then(
@@ -105,6 +112,9 @@ import { IntimacyInsights } from "./IntimacyInsights";
 import { RoleRankingList } from "./RoleRankingList";
 import { ExtraResultNote } from "./ExtraResultNote";
 import { AdviceGuide } from "./AdviceGuide";
+import { PersonalizedAnalysisCard } from "./PersonalizedAnalysisCard";
+import { ResultQaBreakdown } from "./ResultQaBreakdown";
+import { getCategoryTheme } from "@/lib/assessment/category-themes";
 import type { CommunityDimensionComparison } from "@/lib/assessment/community";
 import type {
   CommunityComparisonItem,
@@ -465,63 +475,90 @@ export function ResultsDashboard({
     (result.radar.some((d) => Boolean(d.lowLabel && d.highLabel)) ||
       result.radar.length < 3);
 
+  const categoryTheme = getCategoryTheme(result.assessmentCategory);
+
   return (
     <div className="results-dashboard site-shell py-10 sm:py-14">
-      {/* Header Banner */}
+      {/* Category-Distinctive Header Banner */}
       <div
-        className="rounded-lg border p-6 sm:p-10"
+        className={cn(
+          "sf-result-hero rounded-2xl border p-6 sm:p-10",
+          categoryTheme.cssClass,
+        )}
         style={{
-          backgroundColor: "var(--bg-elevated)",
-          borderColor: "var(--border-hairline)",
           boxShadow: "var(--shadow-soft)",
         }}
       >
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="max-w-2xl space-y-3">
-            <div className="flex flex-wrap items-center gap-2.5 text-xs text-[var(--ink-muted)]">
-              <span
-                className="rounded-full px-2.5 py-0.5 font-medium text-[var(--ink-primary)]"
-                style={{
-                  backgroundColor: "var(--bg-subtle)",
-                  border: `1px solid ${assessmentMeta?.accentVar ?? "var(--border-hairline)"}`,
-                }}
-              >
-                {assessmentMeta?.title ??
-                  result.assessmentTitle ??
-                  result.assessmentSlug}
-              </span>
-              <span>·</span>
-              <span>Completed {formatShortDate(result.createdAt)}</span>
-              <span>·</span>
-              <span className="font-mono-tabular">
-                {result.answeredCount}/{result.totalEligibleInMode} items (
-                {result.coveragePercent}% coverage)
-              </span>
-              <span>·</span>
-              <span className="font-mono-tabular">
-                v{result.scoringEngineVersion}
-              </span>
+          <div className="flex items-start gap-5 max-w-2xl">
+            <div
+              className="hidden sm:flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border p-1.5"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-hairline)",
+              }}
+            >
+              <AssessmentArtwork
+                slug={result.assessmentSlug}
+                category={result.assessmentCategory}
+                variant="thumb"
+                className="h-16 w-16"
+              />
             </div>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2.5 text-xs text-[var(--ink-muted)]">
+                <span
+                  className={cn(
+                    "rounded-full border px-2.5 py-0.5 font-semibold",
+                    categoryTheme.badgeClass,
+                  )}
+                >
+                  {assessmentMeta?.categoryTitle ?? categoryTheme.label}
+                </span>
+                <span
+                  className="rounded-full px-2.5 py-0.5 font-medium text-[var(--ink-primary)]"
+                  style={{
+                    backgroundColor: "var(--bg-subtle)",
+                    border: `1px solid ${assessmentMeta?.accentVar ?? categoryTheme.accentVar}`,
+                  }}
+                >
+                  {assessmentMeta?.title ??
+                    result.assessmentTitle ??
+                    result.assessmentSlug}
+                </span>
+                <span>·</span>
+                <span>Completed {formatShortDate(result.createdAt)}</span>
+                <span>·</span>
+                <span className="font-mono-tabular">
+                  {result.answeredCount}/{result.totalEligibleInMode} items (
+                  {result.coveragePercent}% coverage)
+                </span>
+                <span>·</span>
+                <span className="font-mono-tabular">
+                  v{result.scoringEngineVersion}
+                </span>
+              </div>
 
-            <h1 className="font-display text-4xl tracking-tight text-[var(--ink-primary)] sm:text-5xl">
-              {result.profile.archetypeName}
-            </h1>
-            <p className="text-base leading-relaxed text-[var(--ink-secondary)]">
-              {result.profile.archetypeTagline}
-            </p>
-            <p className="text-xs text-[var(--ink-muted)]">
-              {result.profile.disclaimer}
-              {assessmentMeta?.scientificDisclaimer &&
-              assessmentMeta.scientificDisclaimer !== result.profile.disclaimer
-                ? ` ${assessmentMeta.scientificDisclaimer}`
-                : ""}
-            </p>
+              <h1 className="font-display text-4xl tracking-tight text-[var(--ink-primary)] sm:text-5xl">
+                {result.profile.archetypeName}
+              </h1>
+              <p className="text-base leading-relaxed text-[var(--ink-secondary)]">
+                {result.profile.archetypeTagline}
+              </p>
+              <p className="text-xs text-[var(--ink-muted)]">
+                {result.profile.disclaimer}
+                {assessmentMeta?.scientificDisclaimer &&
+                assessmentMeta.scientificDisclaimer !== result.profile.disclaimer
+                  ? ` ${assessmentMeta.scientificDisclaimer}`
+                  : ""}
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 no-print">
             {result.perspective === "primary" &&
               (assessmentMeta?.supportsPartnerMatching ?? true) && (
-                <PartnerInviteModal resultId={result.resultId} />
+                <PartnerInviteModal resultId={result.resultId} result={result} />
               )}
             <a
               href={`/api/results/${result.resultId}/export?format=pdf${exportParams}`}
@@ -665,6 +702,41 @@ export function ResultsDashboard({
         );
       })()}
 
+      {/* Inline Partner Compare Callout right below the top scorecard */}
+      {result.perspective === "primary" &&
+        (assessmentMeta?.supportsPartnerMatching ?? true) && (
+          <div
+            className="mt-6 flex flex-col justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center no-print"
+            style={{
+              backgroundColor: "var(--bg-subtle)",
+              borderColor: "var(--border-strong)",
+            }}
+          >
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-plum)]">
+                <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+                Partner Compatibility
+              </div>
+              <p className="text-sm font-semibold text-[var(--ink-primary)]">
+                Curious how your partner scores next to you?
+              </p>
+              <p className="text-xs text-[var(--ink-secondary)]">
+                Send a private invitation link or generate an offline summary compare code. Raw answers stay hidden.
+              </p>
+            </div>
+            <div className="shrink-0">
+              <PartnerInviteModal
+                resultId={result.resultId}
+                result={result}
+                triggerLabel="Send Invite or Compare Code"
+              />
+            </div>
+          </div>
+        )}
+
+      {/* 2.5. Personalized Answer-Grounded Analysis & Specialized Per-Assessment Breakdown */}
+      <PersonalizedAnalysisCard result={result} />
+
       {/* 3. Action Guide (Collapsible dropdown menu) */}
       {result.advice && result.advice.status === "ready" && (
         <CollapsibleSection
@@ -672,7 +744,7 @@ export function ResultsDashboard({
           subtitle={result.advice.headline}
           icon={Compass}
           badge={
-            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-500/10 text-purple-300 border border-purple-500/30">
+            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold border score-tier-badge-high">
               Coaching
             </span>
           }
@@ -690,7 +762,7 @@ export function ResultsDashboard({
           subtitle="Want, willing, done. Not the same number."
           icon={Activity}
           badge={
-            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-300 border border-rose-500/30">
+            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold border score-tier-badge-peak">
               {result.intimacyProfile.channels.length} Channels
             </span>
           }
@@ -1591,273 +1663,17 @@ export function ResultsDashboard({
 
           {/* Expandable Full Question & Answer Review Accordion */}
           {result.qaSummary && result.qaSummary.length > 0 && (
-            <section
-              className="rounded-lg border p-6 sm:p-8"
-              style={{
-                backgroundColor: "var(--bg-elevated)",
-                borderColor: "var(--border-hairline)",
-              }}
-            >
-              <button
-                type="button"
-                aria-expanded={qaOpen}
-                onClick={() => setQaOpen((o) => !o)}
-                className="flex w-full items-center justify-between gap-4 text-left"
-              >
-                <div>
-                  <h2 className="font-display text-3xl text-[var(--ink-primary)]">
-                    Full Question &amp; Answer Breakdown (
-                    {result.qaSummary.length})
-                  </h2>
-                  <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-                    Filter by dimension or signal to trace how every answer
-                    shapes your scores.
-                  </p>
-                </div>
-                <ChevronDown
-                  className={cn(
-                    "h-5 w-5 shrink-0 text-[var(--ink-secondary)] transition-transform",
-                    qaOpen && "rotate-180",
-                  )}
-                />
-              </button>
-
-              {qaOpen &&
-                (() => {
-                  const qaList = result.qaSummary ?? [];
-                  const tagLabels: Record<string, string> = {
-                    turn_on: "Turn On",
-                    want_more: "Want More",
-                    curious: "Curious",
-                    limit: "Limit",
-                    role_signal: "Role Signal",
-                  };
-                  const intoCount = qaList.filter(
-                    (q) =>
-                      q.intoTag === "turn_on" ||
-                      q.intoTag === "want_more" ||
-                      q.intoTag === "curious",
-                  ).length;
-                  const limitsCount = qaList.filter(
-                    (q) => q.firmBoundary || q.intoTag === "limit",
-                  ).length;
-                  const dimFilters = result.radar
-                    .map((dim) => ({
-                      key: dim.dimension,
-                      label: dim.label,
-                      count: qaList.filter((q) =>
-                        q.linkedDimensions?.some(
-                          (l) => l.dimension === dim.dimension,
-                        ),
-                      ).length,
-                    }))
-                    .filter((d) => d.count > 0);
-
-                  const filteredQa = qaList.filter((qa) => {
-                    if (qaFilter === "all") return true;
-                    if (qaFilter === "into") {
-                      return (
-                        qa.intoTag === "turn_on" ||
-                        qa.intoTag === "want_more" ||
-                        qa.intoTag === "curious" ||
-                        qa.questionId === highlightedQuestionId
-                      );
-                    }
-                    if (qaFilter === "limits") {
-                      return (
-                        qa.firmBoundary ||
-                        qa.intoTag === "limit" ||
-                        qa.questionId === highlightedQuestionId
-                      );
-                    }
-                    return (
-                      Boolean(
-                        qa.linkedDimensions?.some(
-                          (d) => d.dimension === qaFilter,
-                        ),
-                      ) || qa.questionId === highlightedQuestionId
-                    );
-                  });
-
-                  return (
-                    <div className="mt-6 space-y-4">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setQaFilter("all");
-                            setHighlightedQuestionId(null);
-                          }}
-                          className={cn(
-                            "rounded-full border px-3 py-1 text-[11px] font-medium transition-colors",
-                            qaFilter === "all"
-                              ? "border-[var(--accent-plum)] bg-[var(--accent-plum)] text-[var(--accent-plum-contrast)]"
-                              : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]",
-                          )}
-                        >
-                          All ({qaList.length})
-                        </button>
-                        {intoCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setQaFilter("into");
-                              setHighlightedQuestionId(null);
-                            }}
-                            className={cn(
-                              "rounded-full border px-3 py-1 text-[11px] font-medium transition-colors",
-                              qaFilter === "into"
-                                ? "border-[var(--accent-plum)] bg-[var(--accent-plum)] text-[var(--accent-plum-contrast)]"
-                                : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]",
-                            )}
-                          >
-                            Turn Ons &amp; Curious ({intoCount})
-                          </button>
-                        )}
-                        {limitsCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setQaFilter("limits");
-                              setHighlightedQuestionId(null);
-                            }}
-                            className={cn(
-                              "rounded-full border px-3 py-1 text-[11px] font-medium transition-colors",
-                              qaFilter === "limits"
-                                ? "border-[var(--accent-rose)] bg-[var(--accent-rose)] text-[var(--accent-plum-contrast)]"
-                                : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]",
-                            )}
-                          >
-                            Limits ({limitsCount})
-                          </button>
-                        )}
-                        {dimFilters.map((df) => (
-                          <button
-                            key={df.key}
-                            type="button"
-                            onClick={() => {
-                              setQaFilter(df.key);
-                              setHighlightedQuestionId(null);
-                            }}
-                            className={cn(
-                              "rounded-full border px-3 py-1 text-[11px] font-medium transition-colors",
-                              qaFilter === df.key
-                                ? "border-[var(--accent-plum)] bg-[var(--accent-plum)] text-[var(--accent-plum-contrast)]"
-                                : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]",
-                            )}
-                          >
-                            {df.label} ({df.count})
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        {filteredQa.map((qa) => {
-                          const isHighlighted =
-                            highlightedQuestionId === qa.questionId;
-                          return (
-                            <div
-                              key={qa.questionId}
-                              id={`qa-row-${qa.questionId}`}
-                              className={cn(
-                                "rounded-md border p-4 text-xs transition-all",
-                                isHighlighted &&
-                                  "ring-2 ring-[var(--accent-plum)]",
-                              )}
-                              style={{
-                                backgroundColor: isHighlighted
-                                  ? "color-mix(in srgb, var(--accent-plum) 10%, var(--bg-canvas))"
-                                  : "var(--bg-canvas)",
-                                borderColor: qa.firmBoundary
-                                  ? "var(--accent-rose)"
-                                  : isHighlighted
-                                    ? "var(--accent-plum)"
-                                    : "var(--border-hairline)",
-                              }}
-                            >
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-[11px] text-[var(--ink-muted)]">
-                                  {qa.sectionTitle}
-                                </p>
-                                <div className="flex items-center gap-1.5">
-                                  {qa.intoTag && tagLabels[qa.intoTag] && (
-                                    <span
-                                      className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                                      style={{
-                                        backgroundColor:
-                                          qa.intoTag === "limit"
-                                            ? "color-mix(in srgb, var(--accent-rose) 15%, transparent)"
-                                            : "color-mix(in srgb, var(--accent-plum) 15%, transparent)",
-                                        color:
-                                          qa.intoTag === "limit"
-                                            ? "var(--accent-rose)"
-                                            : "var(--accent-plum)",
-                                      }}
-                                    >
-                                      {tagLabels[qa.intoTag]}
-                                    </span>
-                                  )}
-                                  {qa.score0to100 !== null &&
-                                    qa.score0to100 !== undefined && (
-                                      <span className="font-mono-tabular text-[11px] font-semibold text-[var(--ink-secondary)]">
-                                        {qa.score0to100}/100
-                                      </span>
-                                    )}
-                                </div>
-                              </div>
-                              <p className="mt-1 font-medium text-[var(--ink-primary)]">
-                                {qa.prompt}
-                              </p>
-                              <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-[var(--ink-secondary)]">
-                                <span className="font-semibold text-[var(--accent-plum)]">
-                                  {qa.firmBoundary
-                                    ? "Firm Boundary"
-                                    : qa.answerLabel}
-                                </span>
-                                {!isCategoryReport && (
-                                  <span>
-                                    · {formatImportanceLabel(qa.importance)}
-                                  </span>
-                                )}
-                                {qa.desireDelta && (
-                                  <span>
-                                    · {qa.desireDelta.replace("_", " ")}
-                                  </span>
-                                )}
-                              </div>
-                              {qa.linkedDimensions &&
-                                qa.linkedDimensions.length > 0 && (
-                                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                                    {qa.linkedDimensions.map((ld) => (
-                                      <button
-                                        key={`${qa.questionId}-${ld.dimension}`}
-                                        type="button"
-                                        onClick={() => {
-                                          setQaFilter(ld.dimension);
-                                          setHighlightedQuestionId(null);
-                                        }}
-                                        className="rounded-full border px-2 py-0.5 text-[10px] text-[var(--ink-secondary)] hover:border-[var(--accent-plum)] hover:text-[var(--ink-primary)]"
-                                        style={{
-                                          backgroundColor: "var(--bg-subtle)",
-                                          borderColor: "var(--border-hairline)",
-                                        }}
-                                      >
-                                        {ld.label}
-                                        {ld.direction === "inverse"
-                                          ? " (Inverse)"
-                                          : ""}
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })()}
-            </section>
+            <ResultQaBreakdown
+              qaList={result.qaSummary}
+              radar={result.radar}
+              isCategoryReport={isCategoryReport}
+              qaOpen={qaOpen}
+              onToggleOpen={() => setQaOpen((o) => !o)}
+              qaFilter={qaFilter}
+              onSelectFilter={setQaFilter}
+              highlightedQuestionId={highlightedQuestionId}
+              onClearHighlight={() => setHighlightedQuestionId(null)}
+            />
           )}
 
           {/* Recommended Next Assessments */}
@@ -2065,11 +1881,19 @@ export function ResultsDashboard({
 
               <div className="mt-6" aria-live="polite">
                 {!loadingCommunity && Boolean(community.dimensions?.length) && (
-                  <CommunityBenchmarks
-                    dimensions={community.dimensions!}
-                    minimumThreshold={community.minimumThreshold}
-                    isSyntheticDemo={community.isSyntheticDemo}
-                  />
+                  <>
+                    <PersonalVsCommunityChart
+                      dimensions={community.dimensions!}
+                      minimumThreshold={community.minimumThreshold}
+                      isSyntheticDemo={community.isSyntheticDemo}
+                      previousResult={previousResult}
+                    />
+                    <CommunityBenchmarks
+                      dimensions={community.dimensions!}
+                      minimumThreshold={community.minimumThreshold}
+                      isSyntheticDemo={community.isSyntheticDemo}
+                    />
+                  </>
                 )}
                 {!loadingCommunity && (
                   <ArchetypeDistribution

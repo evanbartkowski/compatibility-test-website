@@ -149,6 +149,9 @@ interface PairEval {
   classification: CompatibilityPairItem["classification"] | "excluded";
   explanation: string;
   boundaryConflict: boolean;
+  isWillingOnly?: boolean;
+  isMutualEnthusiasm?: boolean;
+  essentialMismatch?: boolean;
 }
 
 function evaluateCuriosityPair(
@@ -417,6 +420,7 @@ function evaluateQuestionPair(
       const safeSpan = span > 0 ? span : 4;
       const diffNorm = Math.abs(aAns.customValue - bAns.customValue) / safeSpan;
       const sc = Math.max(15, Math.round((1 - diffNorm) * 100));
+      const isMismatch = diffNorm >= 0.55;
       return {
         question: q,
         score: sc,
@@ -424,7 +428,7 @@ function evaluateQuestionPair(
         classification:
           diffNorm <= 0.25
             ? "strong_align"
-            : diffNorm >= 0.55
+            : isMismatch
               ? "potential_mismatch"
               : "needs_discussion",
         explanation:
@@ -432,6 +436,10 @@ function evaluateQuestionPair(
             ? "Closely aligned along this spectrum."
             : "Different points along this continuum: helpful to compare perspectives.",
         boundaryConflict: false,
+        essentialMismatch:
+          isMismatch &&
+          sc <= 45 &&
+          (aImp === "essential" || bImp === "essential"),
       };
     }
     if (
@@ -520,18 +528,20 @@ function evaluateQuestionPair(
     q.directionality === "receive_give" ||
     q.directionality === "give_receive"
   ) {
-    if (aNum >= 4 && bState.numeric >= 4) {
+    if (aNum >= 4 && (bState.numeric >= 4 || bState.isWillingOnly)) {
       return {
         question: q,
-        score: bState.isWillingOnly ? 83 : 95,
+        score: bState.isWillingOnly ? 74 : 96,
         weight,
         classification: q.complementaryPartnerId
           ? "complementary"
           : "strong_align",
         explanation: bState.isWillingOnly
-          ? "One partner strongly enjoys this while the other is willingly supportive, with room to stay mindful of mutual enthusiasm."
+          ? "One partner strongly enjoys this while the other offered supportive willingness rather than independent enthusiasm. Keep checking in so accommodation never feels obligatory."
           : "Strong complementary alignment: what one partner delights in experiencing, the other genuinely enjoys offering.",
         boundaryConflict: false,
+        isWillingOnly: bState.isWillingOnly,
+        isMutualEnthusiasm: !bState.isWillingOnly,
       };
     }
 
@@ -548,31 +558,35 @@ function evaluateQuestionPair(
     }
 
     if (aNum >= 4 && bState.numeric <= 2.2) {
+      const sc = Math.max(18, Math.round(62 - diff * 14));
       return {
         question: q,
-        score: Math.max(18, Math.round(62 - diff * 14)),
+        score: sc,
         weight: weight * 1.2,
         classification: "potential_mismatch",
         explanation:
           "Potential mismatch: one partner values this highly while the other prefers to avoid it.",
         boundaryConflict: false,
+        essentialMismatch: aImp === "essential" || bImp === "essential",
       };
     }
   }
 
   const baseScore = Math.max(15, Math.round(100 - diff * 20));
-  if (aNum >= 4 && bState.numeric >= 4) {
+  if (aNum >= 4 && (bState.numeric >= 4 || bState.isWillingOnly)) {
     return {
       question: q,
       score: bState.isWillingOnly
-        ? Math.min(84, baseScore)
-        : Math.max(88, baseScore),
+        ? Math.min(72, baseScore)
+        : Math.max(90, baseScore),
       weight,
       classification: "strong_align",
       explanation: bState.isWillingOnly
-        ? "Aligned interest, with one partner expressing supportive willingness rather than independent eagerness."
-        : "Both of you express strong shared appreciation here.",
+        ? "One partner is genuinely eager while the other expressed supportive willingness to accommodate — distinct from mutual enthusiasm."
+        : "Both of you express strong genuine enthusiasm here.",
       boundaryConflict: false,
+      isWillingOnly: bState.isWillingOnly,
+      isMutualEnthusiasm: !bState.isWillingOnly,
     };
   }
 
@@ -597,6 +611,8 @@ function evaluateQuestionPair(
       explanation:
         "Notable preference difference: helpful to talk through openly rather than assuming alignment.",
       boundaryConflict: false,
+      essentialMismatch:
+        baseScore <= 45 && (aImp === "essential" || bImp === "essential"),
     };
   }
 
@@ -610,6 +626,64 @@ function evaluateQuestionPair(
         ? "Generally aligned within a comfortable range."
         : "Mild variation in enthusiasm: easy to navigate through communication.",
     boundaryConflict: false,
+  };
+}
+
+function buildFundamentalIncompatibilities(
+  evals: PairEval[],
+  allowBoundaries: boolean,
+  allowHighlights: boolean,
+): NonNullable<CompatibilityReport["fundamentalIncompatibilities"]> {
+  const items: NonNullable<CompatibilityReport["fundamentalIncompatibilities"]> =
+    [];
+  const boundaryConflicts = evals.filter((e) => e.boundaryConflict);
+  if (allowBoundaries && boundaryConflicts.length > 0) {
+    items.push({
+      questionId: "fundamental-boundary-conflict",
+      topic:
+        boundaryConflicts.length === 1
+          ? "1 firm boundary conflicts with a strongly rated preference"
+          : `${boundaryConflicts.length} firm boundaries conflict with strongly rated preferences`,
+      category: "Consent & limits",
+      severity: "boundary_conflict",
+      detail:
+        "A firm limit on one side meets an important or essential preference on the other. Individual topics remain private; honoring boundaries always overrides average compatibility.",
+    });
+  }
+
+  if (allowHighlights) {
+    for (const ev of evals) {
+      if (ev.essentialMismatch && !ev.boundaryConflict) {
+        items.push({
+          questionId: ev.question.id,
+          topic: shortLabel(ev.question.prompt),
+          category: ev.question.sectionTitle,
+          severity: "essential_mismatch",
+          detail:
+            "Marked essential by at least one partner while your answers landed far apart. Kept visible so a strong overall average does not hide a core need.",
+        });
+      }
+    }
+  }
+  return items.slice(0, 6);
+}
+
+function buildEnthusiasmSummary(
+  evals: PairEval[],
+): CompatibilityReport["enthusiasmSummary"] | undefined {
+  const mutualEnthusiasmCount = evals.filter((e) => e.isMutualEnthusiasm).length;
+  const supportiveWillingnessCount = evals.filter((e) => e.isWillingOnly).length;
+  if (mutualEnthusiasmCount === 0 && supportiveWillingnessCount === 0) {
+    return undefined;
+  }
+  const note =
+    supportiveWillingnessCount > 0
+      ? `${mutualEnthusiasmCount} area${mutualEnthusiasmCount === 1 ? "" : "s"} reflect genuine mutual enthusiasm, while ${supportiveWillingnessCount} area${supportiveWillingnessCount === 1 ? "" : "s"} reflect supportive willingness to accommodate a partner. Willingness is scored separately and never treated as equivalent to shared eagerness.`
+      : `All ${mutualEnthusiasmCount} strongly aligned area${mutualEnthusiasmCount === 1 ? "" : "s"} reflect genuine mutual enthusiasm rather than one-sided accommodation.`;
+  return {
+    mutualEnthusiasmCount,
+    supportiveWillingnessCount,
+    note,
   };
 }
 
@@ -1837,6 +1911,14 @@ function computeDimensionAlignmentCompatibility(params: {
       partnerSharing.shareHighLevelBoundariesWithoutDetails
         ? boundaryConsiderations
         : [],
+    fundamentalIncompatibilities: buildFundamentalIncompatibilities(
+      evals,
+      creatorSharing.shareHighLevelBoundariesWithoutDetails &&
+        partnerSharing.shareHighLevelBoundariesWithoutDetails,
+      creatorSharing.shareAlignedHighlights &&
+        partnerSharing.shareAlignedHighlights,
+    ),
+    enthusiasmSummary: buildEnthusiasmSummary(evals),
     coupleInsights: allowCategories
       ? [
           `Creator leans toward "${primaryScored.profile.archetypeName}" while Partner leans toward "${partnerScored.profile.archetypeName}".`,
@@ -2216,6 +2298,12 @@ function computeRawCompatibility(params: {
     whereYouDiffer,
     sharedCuriosities,
     boundaryConsiderations,
+    fundamentalIncompatibilities: buildFundamentalIncompatibilities(
+      validEvals,
+      allowBoundaries,
+      allowAlign,
+    ),
+    enthusiasmSummary: buildEnthusiasmSummary(validEvals),
     coupleInsights,
     conversationStarters,
   };
@@ -2277,12 +2365,24 @@ export function computeCoupleCompatibility(
     report.conversationStarters = [];
     report.predictionSummary = undefined;
     report.voteGameSummary = undefined;
+    if (report.fundamentalIncompatibilities) {
+      report.fundamentalIncompatibilities =
+        report.fundamentalIncompatibilities.filter(
+          (item) => item.severity === "boundary_conflict",
+        );
+    }
   }
   if (!complementary) report.whereYouComplement = [];
   if (!curiosity) {
     report.sharedCuriosities = [];
     report.fantasyReveals = undefined;
     report.bucketListMatches = undefined;
+  }
+  if (!boundaries && report.fundamentalIncompatibilities) {
+    report.fundamentalIncompatibilities =
+      report.fundamentalIncompatibilities.filter(
+        (item) => item.severity !== "boundary_conflict",
+      );
   }
   report.boundaryConsiderations =
     boundaries && report.boundaryConsiderations.length
